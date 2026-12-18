@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D tisk na zakázku</title>
+<meta name="claude:search" content="Web malé dílny na 3D tisk s katalogem výrobků a objednávkovým formulářem. Návštěvník si vybere produkty, materiál a barvu nebo popíše vlastní model a odešle objednávku. Světlý design s výraznou oranžovou barvou filamentu a ilustrací tiskárny. E-shop, poptávkový formulář, 3D print shop.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--ink:light-dark(#141414,#f2f2f2);--soft:light-dark(#f3f1ee,#1d1d1d);--line:light-dark(#e2ded8,#2e2e2e);--acc:#ff5a1f;--acc2:light-dark(#d84000,#ff7a45);--mut:light-dark(#5c5c5c,#a8a8a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",sans-serif;line-height:1.05;margin:0}
+h2{font-size:clamp(30px,5vw,44px)}
+.w{max-width:1240px;margin:auto;padding:0 20px}
+button,.btn{font:600 16px Inter,sans-serif;min-height:46px;padding:0 22px;border-radius:10px;border:0;cursor:pointer;background:var(--acc);color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .w{display:flex;align-items:center;gap:20px;height:64px}
+.logo{font:700 20px "Space Grotesk",sans-serif;display:flex;align-items:center;gap:10px;margin-right:auto;color:var(--ink);text-decoration:none}
+.logo i{width:26px;height:26px;border-radius:6px;background:var(--acc);display:block;box-shadow:inset 0 -8px 0 rgba(0,0,0,.18)}
+nav a.l{color:var(--ink);text-decoration:none;font-weight:600}
+#cartBtn{min-height:40px;padding:0 14px}
+@media(max-width:640px){nav a.l{display:none}}
+</style>
+<nav><div class="w">
+  <a class="logo" href="#top"><i></i><span id="shopName">Vrstva</span></a>
+  <a class="l" href="#produkty">Produkty</a>
+  <a class="l" href="#jak">Jak to funguje</a>
+  <a class="l" href="#objednavka">Objednávka</a>
+  <button id="cartBtn" type="button">Košík <b id="cartCount">0</b></button>
+</div></nav>
+
+<style>
+.hero{background:var(--acc);color:#fff}
+.hero .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px;align-items:center;padding-block:56px}
+.hero h1{font-size:clamp(38px,6vw,60px)}
+.hero p{font-size:18px;max-width:30em;margin:18px 0 26px}
+.hero .btn{background:#141414}
+.hero .btn.o{background:transparent;box-shadow:inset 0 0 0 2px #fff}
+.hero svg{width:100%;height:auto;max-height:420px}
+.facts{display:flex;flex-wrap:wrap;gap:26px;margin-top:30px;font-size:14px}
+.facts b{display:block;font:700 26px "Space Grotesk",sans-serif}
+@media(max-width:800px){.hero .w{grid-template-columns:minmax(0,1fr)}.hero svg{max-height:280px}}
+.layer{animation:grow 4s ease-in-out infinite alternate}
+@keyframes grow{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+</style>
+<header class="hero" id="top"><div class="w">
+  <div>
+    <h1>Vytiskneme vám to vrstvu po vrstvě</h1>
+    <p>Hotové výrobky z naší dílny i tisk podle vašeho vlastního modelu. Vyberte, objednejte a my se ozveme s potvrzením.</p>
+    <a class="btn" href="#produkty">Prohlédnout produkty</a>
+    <a class="btn o" href="#objednavka">Vlastní model</a>
+    <div class="facts">
+      <div><b>PLA · PETG · TPU</b>materiály</div>
+      <div><b>3–5 dní</b>běžná výroba</div>
+      <div><b>0,1 mm</b>nejjemnější vrstva</div>
+    </div>
+  </div>
+  <svg viewBox="0 0 400 380" role="img" aria-label="3D tiskárna tiskne vázu">
+    <rect x="30" y="20" width="340" height="340" rx="14" fill="#141414"/>
+    <rect x="50" y="40" width="300" height="300" rx="8" fill="#232323"/>
+    <rect x="60" y="80" width="280" height="10" rx="5" fill="#555"/>
+    <g>
+      <rect x="170" y="70" width="60" height="40" rx="6" fill="#e9e9e9"/>
+      <polygon points="190,110 210,110 203,124 197,124" fill="#c9c9c9"/>
+      <rect x="185" y="76" width="30" height="6" rx="3" fill="#ff5a1f"/>
+    </g>
+    <path d="M110 40 C 80 10, 60 10, 40 0" stroke="#ff5a1f" stroke-width="4" fill="none"/>
+    <rect x="80" y="300" width="240" height="14" rx="3" fill="#888"/>
+    <g class="layer" style="transform-origin:200px 300px">
+      <path d="M160 300 C150 250 170 220 185 180 L215 180 C230 220 250 250 240 300 Z" fill="#ff5a1f"/>
+      <g stroke="#d84000" stroke-width="2">
+        <line x1="157" y1="285" x2="243" y2="285"/><line x1="155" y1="270" x2="245" y2="270"/>
+        <line x1="156" y1="255" x2="244" y2="255"/><line x1="160" y1="240" x2="240" y2="240"/>
+        <line x1="165" y1="225" x2="235" y2="225"/><line x1="172" y1="210" x2="228" y2="210"/>
+        <line x1="178" y1="195" x2="222" y2="195"/>
+      </g>
+    </g>
+  </svg>
+</div></header>
+
+<style>
+#produkty{padding-block:64px}
+.bar{display:flex;flex-wrap:wrap;gap:14px;align-items:end;justify-content:space-between;margin-bottom:24px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{background:var(--soft);color:var(--ink);min-height:40px;padding:0 16px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px}
+.card{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;background:var(--bg)}
+.card .img{aspect-ratio:4/3;background:var(--soft);display:grid;place-items:center}
+.card .img img,.card .img svg{width:100%;height:100%;object-fit:cover}
+.card .b{padding:16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card h3{font-size:20px}
+.card p{margin:0;color:var(--mut);font-size:15px;flex:1}
+.card .f{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:10px}
+.price{font:700 22px "Space Grotesk",sans-serif}
+.tag{font-size:13px;color:var(--acc2);font-weight:600}
+.note{font-size:13px;color:var(--mut);margin-top:16px}
+</style>
+<section id="produkty" class="w">
+  <div class="bar">
+    <h2>Produkty</h2>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p class="note">Ukázkové produkty a ceny, nahradíte je svými.</p>
+</section>
+
+<style>
+#jak{background:var(--ink);color:var(--bg);padding-block:64px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:28px;margin-top:30px}
+.steps b{font:700 56px "Space Grotesk",sans-serif;color:var(--acc);display:block;line-height:1}
+.steps h3{font-size:22px;margin:10px 0 6px}
+.steps p{margin:0;opacity:.8}
+</style>
+<section id="jak"><div class="w">
+  <h2>Jak to funguje</h2>
+  <div class="steps">
+    <div><b>1</b><h3>Vyberte</h3><p>Přidejte produkty do košíku, nebo popište vlastní model.</p></div>
+    <div><b>2</b><h3>Odešlete</h3><p>Vyplňte kontakt a zvolte materiál a barvu.</p></div>
+    <div><b>3</b><h3>Potvrdíme</h3><p>Ozveme se s cenou, termínem a platebními údaji.</p></div>
+    <div><b>4</b><h3>Tiskneme</h3><p>Výrobek vytiskneme, zkontrolujeme a odešleme.</p></div>
+  </div>
+</div></section>
+
+<style>
+#objednavka{padding-block:64px}
+.ord{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;margin-top:24px;align-items:start}
+@media(max-width:860px){.ord{grid-template-columns:minmax(0,1fr)}}
+form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+form .full{grid-column:1/-1}
+@media(max-width:560px){form{grid-template-columns:minmax(0,1fr)}}
+label{font-weight:600;font-size:14px;display:flex;flex-direction:column;gap:6px}
+input,select,textarea{font:16px Inter,sans-serif;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px}
+textarea{min-height:110px;resize:vertical}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:14px;margin:0}
+legend{font-weight:700;padding:0 6px}
+.check{flex-direction:row;align-items:center;font-weight:400}
+.check input{min-height:auto;width:20px;height:20px}
+.sum{background:var(--soft);border-radius:14px;padding:20px;position:sticky;top:84px}
+.sum h3{font-size:22px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{min-height:36px;width:36px;padding:0;justify-content:center;background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.tot{display:flex;justify-content:space-between;font:700 22px "Space Grotesk",sans-serif;margin-top:14px}
+.empty{color:var(--mut)}
+#done{display:none;border:2px solid var(--acc);border-radius:14px;padding:20px;margin-top:20px}
+#done pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:10px;font-size:14px;overflow-x:auto}
+.err{color:#d11;font-size:14px;grid-column:1/-1;min-height:1em;margin:0}
+</style>
+<section id="objednavka" class="w">
+  <h2>Objednávka</h2>
+  <div class="ord">
+    <div>
+      <form id="form" novalidate>
+        <label>Jméno a příjmení *<input id="f_name" name="name" autocomplete="name" required></label>
+        <label>E-mail *<input id="f_email" name="email" type="email" autocomplete="email" required></label>
+        <label>Telefon<input id="f_phone" name="phone" type="tel" autocomplete="tel"></label>
+        <label>Doprava
+          <select id="f_ship" name="ship"></select>
+        </label>
+        <label class="full">Doručovací adresa<input id="f_addr" name="addr" autocomplete="street-address"></label>
+        <label>Materiál
+          <select id="f_mat" name="mat"></select>
+        </label>
+        <label>Barva
+          <select id="f_col" name="col"></select>
+        </label>
+        <fieldset class="full">
+          <legend>Vlastní model (nepovinné)</legend>
+          <label class="check"><input type="checkbox" id="f_custom"> Chci vytisknout vlastní model</label>
+          <label style="margin-top:10px">Odkaz na model (Printables, Thingiverse, cloud)<input id="f_link" name="link" type="url" placeholder="https://"></label>
+        </fieldset>
+        <label class="full">Poznámka<textarea id="f_note" name="note" placeholder="Rozměry, počet kusů, termín…"></textarea></label>
+        <label class="check full"><input type="checkbox" id="f_gdpr" required> Souhlasím se zpracováním údajů pro vyřízení objednávky *</label>
+        <p class="err" id="err" role="alert"></p>
+        <div class="full"><button type="submit">Odeslat objednávku</button></div>
+      </form>
+      <div id="done" aria-live="polite">
+        <h3>Objednávka je připravená</h3>
+        <p>Otevře se vám e-mail s objednávkou, stačí ho odeslat. Pokud se neotevřel, zkopírujte text a pošlete ho na <b id="mailTxt"></b>.</p>
+        <pre id="out"></pre>
+        <button type="button" id="copy">Kopírovat text</button>
+        <a class="btn" id="mailA" href="#">Otevřít e-mail</a>
+      </div>
+    </div>
+    <aside class="sum" id="kosik">
+      <h3>Košík</h3>
+      <div id="items"></div>
+      <div class="tot"><span>Celkem</span><span id="total">0 Kč</span></div>
+      <p class="note">Konečnou cenu vlastního modelu potvrdíme e-mailem.</p>
+    </aside>
+  </div>
+</section>
+
+<style>
+footer{background:var(--acc);color:#fff;padding-block:40px}
+footer .w{display:flex;flex-wrap:wrap;gap:30px;justify-content:space-between}
+footer a{color:#fff}
+footer h3{font-size:24px;margin-bottom:8px}
+</style>
+<footer><div class="w">
+  <div><h3 id="fName">Vrstva</h3><p style="margin:0">3D tisk na zakázku</p></div>
+  <div>E-mail: <a id="fMail" href="#"></a><br>Telefon: <span id="fTel"></span><br><span id="fIco"></span></div>
+</div></footer>
+
+<script>
+/* ======================================================
+   NASTAVENÍ – tady doplň údaje o dílně
+   ====================================================== */
+const SHOP = {
+  name: "Vrstva",
+  email: "objednavky@vrstva.cz",
+  phone: "+420 777 123 456",
+  ico: "IČO: 12345678",
+  materials: ["PLA", "PETG", "TPU (pružný)", "Dle doporučení"],
+  colors: ["Černá", "Bílá", "Šedá", "Oranžová", "Červená", "Modrá", "Zelená", "Jiná (do poznámky)"],
+  shipping: [
+    { name: "Osobní odběr", price: 0 },
+    { name: "Zásilkovna", price: 89 },
+    { name: "PPL na adresu", price: 129 }
+  ]
+};
+
+/* ======================================================
+   PRODUKTY – nový produkt = zkopíruj jeden řádek a uprav ho
+   kategorie: libovolný text (vytvoří se z ní filtr)
+   tvar: vaza | krabicka | figurka | drzak | ozubeni | svicen
+   foto: nepovinné – cesta k obrázku, např. "foto/vaza.jpg"
+   ====================================================== */
+const PRODUCTS = [
+  { id: "vaza-spirala",  nazev: "Váza Spirála",        cena: 390, kategorie: "Domov",     tvar: "vaza",     popis: "Točená váza 20 cm, vodotěsná vložka." },
+  { id: "organizer",     nazev: "Organizér na stůl",   cena: 290, kategorie: "Kancelář",  tvar: "krabicka", popis: "Tři přihrádky na tužky, kartičky a drobnosti." },
+  { id: "drzak-sluchatek", nazev: "Držák na sluchátka", cena: 250, kategorie: "Kancelář", tvar: "drzak",    popis: "Na hranu stolu do 4 cm, bez vrtání." },
+  { id: "drak",          nazev: "Kloubový drak",       cena: 340, kategorie: "Hračky",    tvar: "figurka",  popis: "Pohyblivý drak 30 cm, tiskne se vcelku." },
+  { id: "ozubene-kolo",  nazev: "Náhradní ozubené kolo", cena: 150, kategorie: "Náhradní díly", tvar: "ozubeni", popis: "Podle vzorku nebo výkresu, cena od." },
+  { id: "svicen",        nazev: "Svícen Vlna",          cena: 220, kategorie: "Domov",     tvar: "svicen",   popis: "Na čajovou svíčku, s kovovou miskou." }
+];
+
+{
+const kc = n => n.toLocaleString("cs-CZ") + " Kč";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+
+const SHAPES = {
+  vaza: '<path d="M80 150 C70 110 90 90 95 60 L125 60 C130 90 150 110 140 150 Z" fill="var(--acc)"/>',
+  krabicka: '<rect x="55" y="80" width="110" height="70" rx="6" fill="var(--acc)"/><rect x="70" y="60" width="18" height="40" fill="#141414"/><rect x="95" y="68" width="14" height="32" fill="#888"/>',
+  figurka: '<path d="M60 140 Q80 70 120 80 Q150 60 165 90 L150 95 Q140 80 130 95 Q150 120 140 140 Z" fill="var(--acc)"/><circle cx="150" cy="86" r="3" fill="#141414"/>',
+  drzak: '<path d="M70 50 H150 V70 H110 V140 Q110 150 100 150 H80 V135 H95 V70 H70 Z" fill="var(--acc)"/>',
+  ozubeni: '<g fill="var(--acc)" transform="translate(110 100)">' + Array.from({length:10},(_,i)=>`<rect x="-7" y="-52" width="14" height="16" rx="2" transform="rotate(${i*36})"/>`).join("") + '<circle r="40"/><circle r="12" fill="var(--soft)"/></g>',
+  svicen: '<ellipse cx="110" cy="130" rx="55" ry="16" fill="var(--acc)"/><path d="M55 130 Q110 90 165 130" fill="var(--acc2)"/><path d="M110 95 Q100 80 110 65 Q120 80 110 95" fill="#ffc400"/>'
+};
+const pic = p => p.foto ? `<img src="${esc(p.foto)}" alt="${esc(p.nazev)}">`
+  : `<svg viewBox="0 0 220 180" aria-hidden="true">${SHAPES[p.tvar] || SHAPES.krabicka}</svg>`;
+
+let cart = {};
+try { cart = JSON.parse(localStorage.getItem("kosik3d") || "{}"); } catch (e) {}
+let filter = "Vše";
+
+const save = () => { try { localStorage.setItem("kosik3d", JSON.stringify(cart)); } catch (e) {} };
+const prod = id => PRODUCTS.find(p => p.id === id);
+
+function renderChips() {
+  const cats = ["Vše", ...new Set(PRODUCTS.map(p => p.kategorie))];
+  $("chips").innerHTML = cats.map(c => `<button type="button" aria-pressed="${c === filter}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
+}
+function renderGrid() {
+  $("grid").innerHTML = PRODUCTS.filter(p => filter === "Vše" || p.kategorie === filter).map(p => `
+    <article class="card">
+      <div class="img">${pic(p)}</div>
+      <div class="b">
+        <span class="tag">${esc(p.kategorie)}</span>
+        <h3>${esc(p.nazev)}</h3>
+        <p>${esc(p.popis)}</p>
+        <div class="f"><span class="price">${kc(p.cena)}</span><button type="button" data-add="${esc(p.id)}">Do košíku</button></div>
+      </div>
+    </article>`).join("");
+}
+function ship() { return SHOP.shipping[$("f_ship").selectedIndex] || SHOP.shipping[0]; }
+function renderCart() {
+  Object.keys(cart).forEach(id => { if (!prod(id) || cart[id] < 1) delete cart[id]; });
+  const ids = Object.keys(cart);
+  $("cartCount").textContent = ids.reduce((s, id) => s + cart[id], 0);
+  $("items").innerHTML = ids.length ? ids.map(id => { const p = prod(id); return `
+    <div class="row"><span>${esc(p.nazev)}<br><small>${kc(p.cena)}</small></span>
+    <span class="qty"><button type="button" data-m="${esc(id)}" aria-label="Ubrat">−</button><b>${cart[id]}</b><button type="button" data-add="${esc(id)}" aria-label="Přidat">+</button></span></div>`; }).join("")
+    : `<p class="empty">Košík je prázdný. Můžete objednat i jen vlastní model.</p>`;
+  const s = ship();
+  if (s.price) $("items").insertAdjacentHTML("beforeend", `<div class="row"><span>${esc(s.name)}</span><span>${kc(s.price)}</span></div>`);
+  $("total").textContent = kc(ids.reduce((t, id) => t + prod(id).cena * cart[id], 0) + s.price);
+  save();
+}
+
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-add]"), m = e.target.closest("[data-m]"), c = e.target.closest("[data-c]");
+  if (a) { cart[a.dataset.add] = (cart[a.dataset.add] || 0) + 1; renderCart(); if (a.textContent === "Do košíku") { a.textContent = "Přidáno ✓"; setTimeout(() => a.textContent = "Do košíku", 1200); } }
+  if (m) { cart[m.dataset.m]--; renderCart(); }
+  if (c) { filter = c.dataset.c; renderChips(); renderGrid(); }
+});
+$("cartBtn").onclick = () => $("kosik").scrollIntoView();
+
+const opts = (id, arr) => $(id).innerHTML = arr.map(x => `<option>${esc(x)}</option>`).join("");
+opts("f_mat", SHOP.materials); opts("f_col", SHOP.colors);
+opts("f_ship", SHOP.shipping.map(s => s.name + (s.price ? " (" + kc(s.price) + ")" : "")));
+$("f_ship").onchange = renderCart;
+
+["shopName", "fName"].forEach(i => $(i).textContent = SHOP.name);
+$("fMail").textContent = SHOP.email; $("fMail").href = "mailto:" + SHOP.email;
+$("fTel").textContent = SHOP.phone; $("fIco").textContent = SHOP.ico; $("mailTxt").textContent = SHOP.email;
+
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const v = id => $(id).value.trim();
+  const ids = Object.keys(cart);
+  let err = "";
+  if (!v("f_name")) err = "Vyplňte jméno.";
+  else if (!/^\S+@\S+\.\S+$/.test(v("f_email"))) err = "Zadejte platný e-mail.";
+  else if (!ids.length && !$("f_custom").checked && !v("f_note")) err = "Přidejte produkt do košíku nebo popište vlastní model.";
+  else if (!$("f_gdpr").checked) err = "Potvrďte souhlas se zpracováním údajů.";
+  $("err").textContent = err;
+  if (err) return;
+  const s = ship();
+  const lines = ids.map(id => `- ${prod(id).nazev} × ${cart[id]} = ${kc(prod(id).cena * cart[id])}`);
+  const txt = [
+    `OBJEDNÁVKA – ${SHOP.name}`, "",
+    "Produkty:", ...(lines.length ? lines : ["- žádné"]),
+    `Doprava: ${s.name} (${kc(s.price)})`, `Celkem: ${$("total").textContent}`, "",
+    `Materiál: ${v("f_mat")}`, `Barva: ${v("f_col")}`,
+    $("f_custom").checked ? `Vlastní model: ${v("f_link") || "pošlu soubor"}` : "",
+    v("f_note") ? `Poznámka: ${v("f_note")}` : "", "",
+    `Jméno: ${v("f_name")}`, `E-mail: ${v("f_email")}`, `Telefon: ${v("f_phone") || "-"}`, `Adresa: ${v("f_addr") || "-"}`
+  ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n");
+  $("out").textContent = txt;
+  const href = `mailto:${SHOP.email}?subject=${encodeURIComponent("Objednávka 3D tisku – " + v("f_name"))}&body=${encodeURIComponent(txt)}`;
+  $("mailA").href = href;
+  $("done").style.display = "block";
+  $("done").scrollIntoView({ block: "nearest" });
+  try { location.href = href; } catch (x) {}
+  cart = {}; renderCart(); e.target.reset();
+});
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("out").textContent); $("copy").textContent = "Zkopírováno ✓"; }
+  catch (x) { $("copy").textContent = "Označte text a zkopírujte ručně"; }
+};
+
+renderChips(); renderGrid(); renderCart();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
