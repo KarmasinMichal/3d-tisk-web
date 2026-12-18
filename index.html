@@ -355,7 +355,7 @@ $("fTel").textContent = SHOP.phone; $("fIco").textContent = SHOP.ico;
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
 async function saveToFirebase(order) {
-  const cfg = await import("./firebase-config.js");
+  const cfg = await import("./firebase-config.js?v=3");
   if (!cfg.firebaseConfig) throw new Error("Firebase není nastavený");
   const { initializeApp, getApps } = await import(FB + "firebase-app.js");
   const { getFirestore, collection, addDoc, serverTimestamp } = await import(FB + "firebase-firestore.js");

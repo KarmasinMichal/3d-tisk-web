@@ -90,7 +90,7 @@ a{color:inherit}
 </section>
 
 <script type="module">
-import { firebaseConfig, ADMIN_EMAILS } from "./firebase-config.js";
+import { firebaseConfig, ADMIN_EMAILS } from "./firebase-config.js?v=3";
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
