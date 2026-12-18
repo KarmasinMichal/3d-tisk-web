@@ -1,7 +1,14 @@
 // Konfigurace Firebase projektu.
 // Firebase konzole → ⚙ Nastavení projektu → Obecné → Vaše aplikace → Web (</>) → "Konfigurace".
 // Vlož sem celý objekt firebaseConfig místo null. Tyto údaje nejsou tajné, chrání je pravidla Firestore.
-export const firebaseConfig = null;
+export const firebaseConfig = {
+  apiKey: "AIzaSyCygn7uZUeezSZuihhDYbqeNYbc9mBS6sY",
+  authDomain: "d-tisk-8b489.firebaseapp.com",
+  projectId: "d-tisk-8b489",
+  storageBucket: "d-tisk-8b489.firebasestorage.app",
+  messagingSenderId: "699628736287",
+  appId: "1:699628736287:web:9bff691c30f0b877b1ea2a"
+};
 
 // E-maily (Google účty), které se smí přihlásit do administrace.
 // Musí odpovídat seznamu v souboru firestore.rules.

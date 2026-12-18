@@ -17,7 +17,7 @@ service cloud.firestore {
         && request.resource.data.status == 'nova'
         && request.resource.data.createdAt == request.time
         && request.resource.data.cislo is string && request.resource.data.cislo.size() < 30
-        && request.resource.data.zakaznik.jmeno is string && request.resource.data.zakaznik.jmeno.size() in [1, 200]
+        && request.resource.data.zakaznik.jmeno is string && request.resource.data.zakaznik.jmeno.size() > 0 && request.resource.data.zakaznik.jmeno.size() <= 200
         && request.resource.data.zakaznik.email is string && request.resource.data.zakaznik.email.size() < 200
         && request.resource.data.polozky is list && request.resource.data.polozky.size() < 100
         && request.resource.data.celkem is number
