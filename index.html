@@ -390,15 +390,19 @@ $("form").addEventListener("submit", e => {
     $("done").scrollIntoView({ block: "nearest" });
     btn.disabled = false; btn.textContent = "Odeslat objednávku";
   };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 12000);
   fetch("https://formsubmit.co/ajax/" + SHOP.email, {
     method: "POST",
+    signal: ctrl.signal,
     headers: { "Content-Type": "application/json", "Accept": "application/json" },
     body: JSON.stringify({ _subject: subj, _replyto: v("f_email"), _template: "box", _captcha: "false", jmeno: v("f_name"), email: v("f_email"), telefon: v("f_phone"), objednavka: txt })
   }).then(r => r.json()).then(d => {
+    clearTimeout(timer);
     const ok = d.success === true || d.success === "true";
     showDone(ok);
     if (ok) { cart = {}; renderCart(); e.target.reset(); }
-  }).catch(() => showDone(false));
+  }).catch(() => { clearTimeout(timer); showDone(false); });
 });
 $("copy").onclick = async () => {
   try { await navigator.clipboard.writeText($("out").textContent); $("copy").textContent = "Zkopírováno ✓"; }
