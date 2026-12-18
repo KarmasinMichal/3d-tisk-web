@@ -13,3 +13,7 @@ export const firebaseConfig = {
 // E-maily (Google účty), které se smí přihlásit do administrace.
 // Musí odpovídat seznamu v souboru firestore.rules.
 export const ADMIN_EMAILS = ["michal.karmasin@gmail.com"];
+
+// Adresa Google Apps Scriptu pro e-maily zákazníkům (Nasazení → Webová aplikace → URL).
+// Prázdné = e-maily se automaticky neposílají.
+export const NOTIFY_URL = "";

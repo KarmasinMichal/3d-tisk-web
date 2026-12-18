@@ -77,6 +77,10 @@ header button{background:#141414}
 .empty{text-align:center;color:var(--mut);padding:40px 0}
 a{color:inherit}
 .del{background:#c62828}
+.notify{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:15px}
+.notify small{color:var(--mut)}
+.sent{font-size:13px;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#141414;color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;z-index:9;max-width:calc(100% - 32px)}
 </style>
 <section id="app" class="w" hidden>
   <div class="stats">
@@ -84,19 +88,29 @@ a{color:inherit}
     <div><b id="sWork">0</b><span>rozpracovaných</span></div>
     <div><b id="sMonth">0 Kč</b><span>tento měsíc</span></div>
   </div>
+  <div class="notify"><label class="check"><input type="checkbox" id="notifyOn"> Při změně stavu poslat zákazníkovi e-mail</label><small id="notifyNote"></small></div>
   <div class="tabs" id="tabs"></div>
   <input id="search" type="search" placeholder="Hledat jméno, číslo, e-mail…" aria-label="Hledat">
   <div id="list"></div>
 </section>
 
+<div id="toast" role="status" hidden></div>
 <script type="module">
-import { firebaseConfig, ADMIN_EMAILS } from "./firebase-config.js?v=3";
+import { firebaseConfig, ADMIN_EMAILS, NOTIFY_URL } from "./firebase-config.js?v=4";
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const kc = n => (Number(n) || 0).toLocaleString("cs-CZ") + " Kč";
 const show = (id, on) => $(id).hidden = !on;
 const msg = (t, p = "") => { $("msgT").textContent = t; $("msgP").textContent = p; show("msg", true); };
+
+const toast = t => { const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 4000); };
+let notifyOn = true;
+try { notifyOn = localStorage.getItem("notify3d") !== "0"; } catch (e) {}
+$("notifyOn").checked = notifyOn && !!NOTIFY_URL;
+$("notifyOn").disabled = !NOTIFY_URL;
+$("notifyNote").textContent = NOTIFY_URL ? "" : "Zatím nezapojeno – doplňte NOTIFY_URL ve firebase-config.js.";
+$("notifyOn").onchange = e => { notifyOn = e.target.checked; try { localStorage.setItem("notify3d", notifyOn ? "1" : "0"); } catch (x) {} };
 
 const SHOP_NAME = "Vrstva";
 const ST = {
@@ -185,6 +199,10 @@ if (!firebaseConfig) {
           <div><h3>Zákazník</h3>${esc(z.jmeno)}<br><a href="mailto:${esc(z.email)}">${esc(z.email)}</a><br>${z.telefon ? `<a href="tel:${esc(z.telefon)}">${esc(z.telefon)}</a><br>` : ""}${esc(z.adresa)}</div>
           <div><h3>Tisk</h3>Materiál: ${esc(o.material)}<br>Barva: ${esc(o.barva)}${o.odkaz ? `<br>Model: <a href="${esc(o.odkaz)}" target="_blank" rel="noopener">odkaz</a>` : ""}${o.poznamka ? `<br>Poznámka: ${esc(o.poznamka)}` : ""}</div>
         </div>
+        <div class="two">
+          <div><h3>Číslo zásilky</h3><input data-track="${esc(o.id)}" value="${esc(o.zasilka)}" placeholder="Vyplňte před stavem Odesláno"></div>
+          <div><h3>E-mail zákazníkovi</h3><span class="sent">${o.posledniEmail ? `Naposledy: ${esc((ST[o.posledniEmail.stav] || {}).label || o.posledniEmail.stav)}, ${o.posledniEmail.kdy?.toDate ? o.posledniEmail.kdy.toDate().toLocaleString("cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : ""}` : "Zatím neodeslán"}</span></div>
+        </div>
         <div><h3>Moje poznámka (zákazník ji nevidí)</h3><textarea data-note="${esc(o.id)}" rows="2">${esc(o.interni)}</textarea></div>
         <div class="acts">
           <a class="btn" href="${mailHref(o)}">Napsat zákazníkovi</a>
@@ -199,7 +217,17 @@ if (!firebaseConfig) {
     const body = `Dobrý den,\n\n${(MAIL[o.status] || MAIL.nova)(o)}\n\nS pozdravem\n${SHOP_NAME}`;
     return `mailto:${encodeURIComponent(o.zakaznik?.email || "")}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
   }
-  const upd = (id, data) => F.updateDoc(F.doc(db, "orders", id), { ...data, upraveno: F.serverTimestamp() }).catch(e => alertMsg(e.message));
+  const upd = (id, data) => F.updateDoc(F.doc(db, "orders", id), { ...data, upraveno: F.serverTimestamp() }).then(() => true, e => { alertMsg(e.message); return false; });
+  async function notify(id, stav) {
+    if (!NOTIFY_URL || !notifyOn) { toast("Stav uložen."); return; }
+    toast("Stav uložen, posílám e-mail zákazníkovi…");
+    try {
+      const idToken = await auth.currentUser.getIdToken();
+      const r = await fetch(NOTIFY_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ orderId: id, idToken }) }).then(x => x.json());
+      if (r.ok) { toast("E-mail odeslán na " + r.to); await upd(id, { posledniEmail: { stav, kdy: F.serverTimestamp() } }); }
+      else toast("E-mail se nepodařilo odeslat: " + r.error);
+    } catch (err) { toast("E-mail se nepodařilo odeslat: " + err.message); }
+  }
   const alertMsg = t => { const p = document.createElement("p"); p.className = "empty"; p.textContent = "Chyba: " + t; $("list").prepend(p); };
 
   document.addEventListener("click", e => {
@@ -212,7 +240,8 @@ if (!firebaseConfig) {
   });
   document.addEventListener("change", e => {
     const s = e.target.dataset.status, p = e.target.dataset.paid, n = e.target.dataset.note;
-    if (s) upd(s, { status: e.target.value });
+    if (s) upd(s, { status: e.target.value }).then(ok => ok && notify(s, e.target.value));
+    if (e.target.dataset.track) upd(e.target.dataset.track, { zasilka: e.target.value.trim() });
     if (p) upd(p, { zaplaceno: e.target.checked });
     if (n) upd(n, { interni: e.target.value });
   });
