@@ -222,8 +222,8 @@ legend{font-weight:700;padding:0 6px}
         <div class="full"><button type="submit">Odeslat objednávku</button></div>
       </form>
       <div id="done" aria-live="polite">
-        <h3>Objednávka je připravená</h3>
-        <p>Otevře se vám e-mail s objednávkou, stačí ho odeslat. Pokud se neotevřel, zkopírujte text a pošlete ho na <b id="mailTxt"></b>.</p>
+        <h3 id="doneTitle">Objednávka odeslána</h3>
+        <p id="doneText"></p>
         <pre id="out"></pre>
         <button type="button" id="copy">Kopírovat text</button>
         <a class="btn" id="mailA" href="#">Otevřít e-mail</a>
@@ -351,8 +351,7 @@ $("f_ship").onchange = renderCart;
 
 ["shopName", "fName"].forEach(i => $(i).textContent = SHOP.name);
 $("fMail").textContent = SHOP.email; $("fMail").href = "mailto:" + SHOP.email;
-$("fTel").textContent = SHOP.phone; $("fIco").textContent = SHOP.ico; $("mailTxt").textContent = SHOP.email;
-
+$("fTel").textContent = SHOP.phone; $("fIco").textContent = SHOP.ico;
 $("form").addEventListener("submit", e => {
   e.preventDefault();
   const v = id => $(id).value.trim();
@@ -376,12 +375,30 @@ $("form").addEventListener("submit", e => {
     `Jméno: ${v("f_name")}`, `E-mail: ${v("f_email")}`, `Telefon: ${v("f_phone") || "-"}`, `Adresa: ${v("f_addr") || "-"}`
   ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n");
   $("out").textContent = txt;
-  const href = `mailto:${SHOP.email}?subject=${encodeURIComponent("Objednávka 3D tisku – " + v("f_name"))}&body=${encodeURIComponent(txt)}`;
+  const subj = "Objednávka 3D tisku – " + v("f_name");
+  const href = `mailto:${SHOP.email}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(txt)}`;
   $("mailA").href = href;
-  $("done").style.display = "block";
-  $("done").scrollIntoView({ block: "nearest" });
-  try { location.href = href; } catch (x) {}
-  cart = {}; renderCart(); e.target.reset();
+  const btn = e.target.querySelector("button[type=submit]");
+  btn.disabled = true; btn.textContent = "Odesílám…";
+  const showDone = ok => {
+    $("doneTitle").textContent = ok ? "Děkujeme, objednávka byla odeslána" : "Objednávku se nepodařilo odeslat";
+    $("doneText").innerHTML = ok
+      ? "Brzy se vám ozveme e-mailem s potvrzením, cenou a termínem. Kopie objednávky je níže."
+      : `Pošlete ji prosím e-mailem tlačítkem níže, nebo text zkopírujte a pošlete na <b>${esc(SHOP.email)}</b>.`;
+    $("mailA").style.display = ok ? "none" : "";
+    $("done").style.display = "block";
+    $("done").scrollIntoView({ block: "nearest" });
+    btn.disabled = false; btn.textContent = "Odeslat objednávku";
+  };
+  fetch("https://formsubmit.co/ajax/" + SHOP.email, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify({ _subject: subj, _replyto: v("f_email"), _template: "box", _captcha: "false", jmeno: v("f_name"), email: v("f_email"), telefon: v("f_phone"), objednavka: txt })
+  }).then(r => r.json()).then(d => {
+    const ok = d.success === true || d.success === "true";
+    showDone(ok);
+    if (ok) { cart = {}; renderCart(); e.target.reset(); }
+  }).catch(() => showDone(false));
 });
 $("copy").onclick = async () => {
   try { await navigator.clipboard.writeText($("out").textContent); $("copy").textContent = "Zkopírováno ✓"; }
