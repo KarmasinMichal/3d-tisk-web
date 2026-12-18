@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Objednávky – administrace</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ee,#121212);--card:light-dark(#fff,#1d1d1d);--ink:light-dark(#141414,#f2f2f2);--mut:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#e2ded8,#2e2e2e);--acc:#ff5a1f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",sans-serif;line-height:1.1;margin:0}
+button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:0;cursor:pointer;background:var(--acc);color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.ghost,.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:44px;width:100%}
+.w{max-width:1000px;margin:auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--acc);color:#fff;padding:18px 0}
+header .w{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:26px;margin-right:auto}
+header button{background:#141414}
+#who{font-size:14px;opacity:.9}
+</style>
+<header><div class="w">
+  <h1>Objednávky</h1>
+  <span id="who"></span>
+  <button id="logout" type="button" hidden>Odhlásit</button>
+</div></header>
+
+<style>
+#login,#msg{padding:60px 0;text-align:center}
+#login p,#msg p{color:var(--mut);max-width:30em;margin:12px auto 24px}
+</style>
+<section id="login" class="w" hidden>
+  <h2>Přihlášení do administrace</h2>
+  <p>Přihlaste se Google účtem, který má přístup k objednávkám.</p>
+  <button id="loginBtn" type="button">Přihlásit přes Google</button>
+</section>
+<section id="msg" class="w"><h2 id="msgT">Načítám…</h2><p id="msgP"></p></section>
+
+<style>
+#app{padding:20px 0 60px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.stats div{background:var(--card);border-radius:14px;padding:14px}
+.stats b{display:block;font:700 30px "Space Grotesk",sans-serif}
+.stats span{font-size:14px;color:var(--mut)}
+.stats .hot b{color:var(--acc)}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
+.tabs button{flex:none;background:var(--card);color:var(--ink);min-height:40px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tabs small{opacity:.7;margin-left:4px}
+#search{margin-bottom:14px}
+.ord{background:var(--card);border-radius:14px;margin-bottom:10px;border-left:6px solid var(--st,#888)}
+.ord summary{list-style:none;cursor:pointer;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
+.ord summary::-webkit-details-marker{display:none}
+.ord .n{font-weight:700}
+.ord .t{font:700 18px "Space Grotesk",sans-serif;text-align:right}
+.ord .d{font-size:14px;color:var(--mut)}
+.badge{font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--st);color:#fff;justify-self:end}
+.paid{font-size:13px;color:#1a8f3c;font-weight:600}
+.body{padding:0 16px 16px;display:grid;gap:14px}
+.body h3{font-size:15px;color:var(--mut);margin-bottom:4px;font-family:Inter,sans-serif}
+.items div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:560px){.two{grid-template-columns:minmax(0,1fr)}.stats b{font-size:24px}}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.check{display:flex;align-items:center;gap:8px;font-weight:600}
+.check input{width:22px;height:22px;min-height:auto}
+.empty{text-align:center;color:var(--mut);padding:40px 0}
+a{color:inherit}
+.del{background:#c62828}
+</style>
+<section id="app" class="w" hidden>
+  <div class="stats">
+    <div class="hot"><b id="sNew">0</b><span>nových</span></div>
+    <div><b id="sWork">0</b><span>rozpracovaných</span></div>
+    <div><b id="sMonth">0 Kč</b><span>tento měsíc</span></div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <input id="search" type="search" placeholder="Hledat jméno, číslo, e-mail…" aria-label="Hledat">
+  <div id="list"></div>
+</section>
+
+<script type="module">
+import { firebaseConfig, ADMIN_EMAILS } from "./firebase-config.js";
+const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const kc = n => (Number(n) || 0).toLocaleString("cs-CZ") + " Kč";
+const show = (id, on) => $(id).hidden = !on;
+const msg = (t, p = "") => { $("msgT").textContent = t; $("msgP").textContent = p; show("msg", true); };
+
+const SHOP_NAME = "Vrstva";
+const ST = {
+  nova:     { label: "Nová",      color: "#ff5a1f" },
+  tiskne:   { label: "Tiskne se", color: "#1e6fd9" },
+  hotovo:   { label: "Hotovo",    color: "#7b3fd1" },
+  odeslano: { label: "Odesláno",  color: "#1a8f3c" },
+  zruseno:  { label: "Zrušeno",   color: "#888888" }
+};
+const MAIL = {
+  nova: o => `potvrzujeme přijetí Vaší objednávky č. ${o.cislo}.\n\nCelková cena: ${kc(o.celkem)}\nPředpokládaný termín výroby: \n\nPlatební údaje: \n`,
+  tiskne: o => `Vaše objednávka č. ${o.cislo} se právě tiskne. Jakmile bude hotová, dáme Vám vědět.`,
+  hotovo: o => `Vaše objednávka č. ${o.cislo} je hotová. ${o.doprava?.nazev === "Osobní odběr" ? "Můžete si ji vyzvednout." : "Brzy ji odešleme."}`,
+  odeslano: o => `Vaše objednávka č. ${o.cislo} byla odeslána (${o.doprava?.nazev || ""}).\nČíslo zásilky: `,
+  zruseno: o => `Vaše objednávka č. ${o.cislo} byla zrušena.`
+};
+
+if (!firebaseConfig) {
+  msg("Firebase ještě není nastavený", "Doplňte konfiguraci do souboru firebase-config.js.");
+} else {
+  const { initializeApp } = await import(FB + "firebase-app.js");
+  const A = await import(FB + "firebase-auth.js");
+  const F = await import(FB + "firebase-firestore.js");
+  const app = initializeApp(firebaseConfig);
+  const auth = A.getAuth(app), db = F.getFirestore(app);
+  let orders = [], filter = "aktivni", q = "", unsub = null, confirmDel = null;
+
+  $("loginBtn").onclick = async () => {
+    const prov = new A.GoogleAuthProvider();
+    try { await A.signInWithPopup(auth, prov); }
+    catch (e) {
+      if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") await A.signInWithRedirect(auth, prov);
+      else msg("Přihlášení se nepovedlo", e.message);
+    }
+  };
+  $("logout").onclick = () => A.signOut(auth);
+
+  A.onAuthStateChanged(auth, user => {
+    if (unsub) { unsub(); unsub = null; }
+    show("app", false); $("logout").hidden = !user; $("who").textContent = user ? user.email : "";
+    if (!user) { show("msg", false); show("login", true); return; }
+    show("login", false);
+    if (!ADMIN_EMAILS.includes(user.email)) { msg("Tento účet nemá přístup", "Odhlaste se a přihlaste správným Google účtem."); return; }
+    msg("Načítám objednávky…");
+    const qy = F.query(F.collection(db, "orders"), F.orderBy("createdAt", "desc"));
+    unsub = F.onSnapshot(qy, snap => {
+      orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      show("msg", false); show("app", true); render();
+    }, err => msg("Nepodařilo se načíst objednávky", err.message));
+  });
+
+  const date = o => o.createdAt?.toDate ? o.createdAt.toDate().toLocaleString("cs-CZ", { day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "právě teď";
+
+  function render() {
+    const nNew = orders.filter(o => o.status === "nova").length;
+    document.title = (nNew ? `(${nNew}) ` : "") + "Objednávky – administrace";
+    $("sNew").textContent = nNew;
+    $("sWork").textContent = orders.filter(o => o.status === "tiskne" || o.status === "hotovo").length;
+    const now = new Date();
+    $("sMonth").textContent = kc(orders.filter(o => o.status !== "zruseno" && o.createdAt?.toDate && o.createdAt.toDate().getMonth() === now.getMonth() && o.createdAt.toDate().getFullYear() === now.getFullYear()).reduce((s, o) => s + (o.celkem || 0), 0));
+
+    const tabs = [["aktivni", "Aktivní", o => !["odeslano", "zruseno"].includes(o.status)], ...Object.entries(ST).map(([k, s]) => [k, s.label, o => o.status === k]), ["vse", "Vše", () => true]];
+    $("tabs").innerHTML = tabs.map(([k, l, f]) => `<button type="button" data-tab="${k}" aria-pressed="${k === filter}">${l}<small>${orders.filter(f).length}</small></button>`).join("");
+    const tf = tabs.find(t => t[0] === filter)[2];
+    const ql = q.toLowerCase();
+    const list = orders.filter(tf).filter(o => !ql || [o.cislo, o.zakaznik?.jmeno, o.zakaznik?.email, o.zakaznik?.telefon].join(" ").toLowerCase().includes(ql));
+    const open = new Set([...document.querySelectorAll("details.ord[open]")].map(d => d.dataset.id));
+    $("list").innerHTML = list.length ? list.map(o => card(o, open.has(o.id))).join("") : `<p class="empty">Žádné objednávky.</p>`;
+  }
+
+  function card(o, isOpen) {
+    const s = ST[o.status] || ST.nova, z = o.zakaznik || {};
+    const items = (o.polozky || []).map(i => `<div><span>${esc(i.nazev)} × ${esc(i.ks)}</span><b>${kc(i.cena * i.ks)}</b></div>`).join("") || `<div><span>Bez produktů z katalogu</span></div>`;
+    return `<details class="ord" data-id="${esc(o.id)}" style="--st:${s.color}" ${isOpen ? "open" : ""}>
+      <summary>
+        <span class="n">${esc(z.jmeno)} <span class="d">č. ${esc(o.cislo)}</span></span><span class="t">${kc(o.celkem)}</span>
+        <span class="d">${date(o)}${o.vlastniModel ? " · vlastní model" : ""} ${o.zaplaceno ? '<span class="paid">· zaplaceno</span>' : ""}</span><span class="badge">${s.label}</span>
+      </summary>
+      <div class="body">
+        <div class="two">
+          <div><h3>Stav</h3><select data-status="${esc(o.id)}" aria-label="Stav objednávky">${Object.entries(ST).map(([k, x]) => `<option value="${k}" ${k === o.status ? "selected" : ""}>${x.label}</option>`).join("")}</select></div>
+          <div><h3>Platba</h3><label class="check"><input type="checkbox" data-paid="${esc(o.id)}" ${o.zaplaceno ? "checked" : ""}> Zaplaceno</label></div>
+        </div>
+        <div class="items"><h3>Položky</h3>${items}<div><span>Doprava: ${esc(o.doprava?.nazev)}</span><b>${kc(o.doprava?.cena)}</b></div><div><span>Celkem</span><b>${kc(o.celkem)}</b></div></div>
+        <div class="two">
+          <div><h3>Zákazník</h3>${esc(z.jmeno)}<br><a href="mailto:${esc(z.email)}">${esc(z.email)}</a><br>${z.telefon ? `<a href="tel:${esc(z.telefon)}">${esc(z.telefon)}</a><br>` : ""}${esc(z.adresa)}</div>
+          <div><h3>Tisk</h3>Materiál: ${esc(o.material)}<br>Barva: ${esc(o.barva)}${o.odkaz ? `<br>Model: <a href="${esc(o.odkaz)}" target="_blank" rel="noopener">odkaz</a>` : ""}${o.poznamka ? `<br>Poznámka: ${esc(o.poznamka)}` : ""}</div>
+        </div>
+        <div><h3>Moje poznámka (zákazník ji nevidí)</h3><textarea data-note="${esc(o.id)}" rows="2">${esc(o.interni)}</textarea></div>
+        <div class="acts">
+          <a class="btn" href="${mailHref(o)}">Napsat zákazníkovi</a>
+          ${z.telefon ? `<a class="btn ghost" href="tel:${esc(z.telefon)}">Zavolat</a>` : ""}
+          <button type="button" class="${confirmDel === o.id ? "del" : "ghost"}" data-del="${esc(o.id)}">${confirmDel === o.id ? "Opravdu smazat?" : "Smazat"}</button>
+        </div>
+      </div>
+    </details>`;
+  }
+  function mailHref(o) {
+    const subj = `Objednávka č. ${o.cislo} – ${SHOP_NAME}`;
+    const body = `Dobrý den,\n\n${(MAIL[o.status] || MAIL.nova)(o)}\n\nS pozdravem\n${SHOP_NAME}`;
+    return `mailto:${encodeURIComponent(o.zakaznik?.email || "")}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+  }
+  const upd = (id, data) => F.updateDoc(F.doc(db, "orders", id), { ...data, upraveno: F.serverTimestamp() }).catch(e => alertMsg(e.message));
+  const alertMsg = t => { const p = document.createElement("p"); p.className = "empty"; p.textContent = "Chyba: " + t; $("list").prepend(p); };
+
+  document.addEventListener("click", e => {
+    const t = e.target.closest("[data-tab]"); if (t) { filter = t.dataset.tab; render(); return; }
+    const d = e.target.closest("[data-del]");
+    if (d) {
+      if (confirmDel === d.dataset.del) { confirmDel = null; F.deleteDoc(F.doc(db, "orders", d.dataset.del)).catch(x => alertMsg(x.message)); }
+      else { confirmDel = d.dataset.del; render(); setTimeout(() => { if (confirmDel) { confirmDel = null; render(); } }, 4000); }
+    }
+  });
+  document.addEventListener("change", e => {
+    const s = e.target.dataset.status, p = e.target.dataset.paid, n = e.target.dataset.note;
+    if (s) upd(s, { status: e.target.value });
+    if (p) upd(p, { zaplaceno: e.target.checked });
+    if (n) upd(n, { interni: e.target.value });
+  });
+  $("search").addEventListener("input", e => { q = e.target.value; render(); });
+}
+</script>
+</body>
+</html>

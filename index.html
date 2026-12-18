@@ -352,7 +352,26 @@ $("f_ship").onchange = renderCart;
 ["shopName", "fName"].forEach(i => $(i).textContent = SHOP.name);
 $("fMail").textContent = SHOP.email; $("fMail").href = "mailto:" + SHOP.email;
 $("fTel").textContent = SHOP.phone; $("fIco").textContent = SHOP.ico;
-$("form").addEventListener("submit", e => {
+const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
+async function saveToFirebase(order) {
+  const cfg = await import("./firebase-config.js");
+  if (!cfg.firebaseConfig) throw new Error("Firebase není nastavený");
+  const { initializeApp, getApps } = await import(FB + "firebase-app.js");
+  const { getFirestore, collection, addDoc, serverTimestamp } = await import(FB + "firebase-firestore.js");
+  const app = getApps()[0] || initializeApp(cfg.firebaseConfig);
+  await addDoc(collection(getFirestore(app), "orders"), { ...order, createdAt: serverTimestamp() });
+  return true;
+}
+function sendEmail(subj, replyTo, data) {
+  return fetch("https://formsubmit.co/ajax/" + SHOP.email, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify({ _subject: subj, _replyto: replyTo, _template: "box", _captcha: "false", ...data })
+  }).then(r => r.json()).then(d => d.success === true || d.success === "true");
+}
+
+$("form").addEventListener("submit", async e => {
   e.preventDefault();
   const v = id => $(id).value.trim();
   const ids = Object.keys(cart);
@@ -363,46 +382,49 @@ $("form").addEventListener("submit", e => {
   else if (!$("f_gdpr").checked) err = "Potvrďte souhlas se zpracováním údajů.";
   $("err").textContent = err;
   if (err) return;
+
+  const now = new Date(), p2 = n => String(n).padStart(2, "0");
+  const cislo = `${String(now.getFullYear()).slice(2)}${p2(now.getMonth() + 1)}${p2(now.getDate())}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
   const s = ship();
-  const lines = ids.map(id => `- ${prod(id).nazev} × ${cart[id]} = ${kc(prod(id).cena * cart[id])}`);
+  const items = ids.map(id => ({ id, nazev: prod(id).nazev, cena: prod(id).cena, ks: cart[id] }));
+  const total = items.reduce((t, i) => t + i.cena * i.ks, 0) + s.price;
+  const order = {
+    cislo, status: "nova",
+    zakaznik: { jmeno: v("f_name"), email: v("f_email"), telefon: v("f_phone"), adresa: v("f_addr") },
+    polozky: items, doprava: { nazev: s.name, cena: s.price }, celkem: total,
+    material: v("f_mat"), barva: v("f_col"),
+    vlastniModel: $("f_custom").checked, odkaz: v("f_link"), poznamka: v("f_note")
+  };
+  const lines = items.map(i => `- ${i.nazev} × ${i.ks} = ${kc(i.cena * i.ks)}`);
   const txt = [
-    `OBJEDNÁVKA – ${SHOP.name}`, "",
+    `OBJEDNÁVKA č. ${cislo} – ${SHOP.name}`, "",
     "Produkty:", ...(lines.length ? lines : ["- žádné"]),
-    `Doprava: ${s.name} (${kc(s.price)})`, `Celkem: ${$("total").textContent}`, "",
-    `Materiál: ${v("f_mat")}`, `Barva: ${v("f_col")}`,
-    $("f_custom").checked ? `Vlastní model: ${v("f_link") || "pošlu soubor"}` : "",
-    v("f_note") ? `Poznámka: ${v("f_note")}` : "", "",
-    `Jméno: ${v("f_name")}`, `E-mail: ${v("f_email")}`, `Telefon: ${v("f_phone") || "-"}`, `Adresa: ${v("f_addr") || "-"}`
+    `Doprava: ${s.name} (${kc(s.price)})`, `Celkem: ${kc(total)}`, "",
+    `Materiál: ${order.material}`, `Barva: ${order.barva}`,
+    order.vlastniModel ? `Vlastní model: ${order.odkaz || "pošlu soubor"}` : "",
+    order.poznamka ? `Poznámka: ${order.poznamka}` : "", "",
+    `Jméno: ${order.zakaznik.jmeno}`, `E-mail: ${order.zakaznik.email}`, `Telefon: ${order.zakaznik.telefon || "-"}`, `Adresa: ${order.zakaznik.adresa || "-"}`
   ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n");
   $("out").textContent = txt;
-  const subj = "Objednávka 3D tisku – " + v("f_name");
-  const href = `mailto:${SHOP.email}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(txt)}`;
-  $("mailA").href = href;
+  const subj = `Objednávka 3D tisku č. ${cislo} – ${order.zakaznik.jmeno}`;
+  $("mailA").href = `mailto:${SHOP.email}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(txt)}`;
+
   const btn = e.target.querySelector("button[type=submit]");
   btn.disabled = true; btn.textContent = "Odesílám…";
-  const showDone = ok => {
-    $("doneTitle").textContent = ok ? "Děkujeme, objednávka byla odeslána" : "Objednávku se nepodařilo odeslat";
-    $("doneText").innerHTML = ok
-      ? "Brzy se vám ozveme e-mailem s potvrzením, cenou a termínem. Kopie objednávky je níže."
-      : `Pošlete ji prosím e-mailem tlačítkem níže, nebo text zkopírujte a pošlete na <b>${esc(SHOP.email)}</b>.`;
-    $("mailA").style.display = ok ? "none" : "";
-    $("done").style.display = "block";
-    $("done").scrollIntoView({ block: "nearest" });
-    btn.disabled = false; btn.textContent = "Odeslat objednávku";
-  };
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 12000);
-  fetch("https://formsubmit.co/ajax/" + SHOP.email, {
-    method: "POST",
-    signal: ctrl.signal,
-    headers: { "Content-Type": "application/json", "Accept": "application/json" },
-    body: JSON.stringify({ _subject: subj, _replyto: v("f_email"), _template: "box", _captcha: "false", jmeno: v("f_name"), email: v("f_email"), telefon: v("f_phone"), objednavka: txt })
-  }).then(r => r.json()).then(d => {
-    clearTimeout(timer);
-    const ok = d.success === true || d.success === "true";
-    showDone(ok);
-    if (ok) { cart = {}; renderCart(); e.target.reset(); }
-  }).catch(() => { clearTimeout(timer); showDone(false); });
+
+  const mail = withTimeout(sendEmail(subj, order.zakaznik.email, { cislo, jmeno: order.zakaznik.jmeno, email: order.zakaznik.email, telefon: order.zakaznik.telefon, objednavka: txt }), 12000).catch(() => false);
+  const saved = await withTimeout(saveToFirebase(order), 12000).then(() => true, err => { console.warn(err); return false; });
+  const ok = saved || await mail;
+
+  $("doneTitle").textContent = ok ? "Děkujeme, objednávka byla odeslána" : "Objednávku se nepodařilo odeslat";
+  $("doneText").innerHTML = ok
+    ? `Číslo objednávky: <b>${esc(cislo)}</b>. Brzy se vám ozveme e-mailem s potvrzením, cenou a termínem.`
+    : `Pošlete ji prosím e-mailem tlačítkem níže, nebo text zkopírujte a pošlete na <b>${esc(SHOP.email)}</b>.`;
+  $("mailA").style.display = ok ? "none" : "";
+  $("done").style.display = "block";
+  $("done").scrollIntoView({ block: "nearest" });
+  btn.disabled = false; btn.textContent = "Odeslat objednávku";
+  if (ok) { cart = {}; renderCart(); e.target.reset(); }
 });
 $("copy").onclick = async () => {
   try { await navigator.clipboard.writeText($("out").textContent); $("copy").textContent = "Zkopírováno ✓"; }

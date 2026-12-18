@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Kdo smí do administrace – stejný seznam jako ADMIN_EMAILS ve firebase-config.js
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['michal.karmasin@gmail.com'];
+    }
+
+    match /orders/{orderId} {
+      // Zákazník smí objednávku jen vytvořit (nevidí cizí objednávky)
+      allow create: if request.resource.data.keys().hasOnly([
+            'cislo','status','zakaznik','polozky','doprava','celkem','material',
+            'barva','vlastniModel','odkaz','poznamka','createdAt'])
+        && request.resource.data.status == 'nova'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.cislo is string && request.resource.data.cislo.size() < 30
+        && request.resource.data.zakaznik.jmeno is string && request.resource.data.zakaznik.jmeno.size() in [1, 200]
+        && request.resource.data.zakaznik.email is string && request.resource.data.zakaznik.email.size() < 200
+        && request.resource.data.polozky is list && request.resource.data.polozky.size() < 100
+        && request.resource.data.celkem is number
+        && request.resource.data.poznamka is string && request.resource.data.poznamka.size() < 5000
+        && request.resource.data.odkaz is string && request.resource.data.odkaz.size() < 1000;
+
+      // Číst, měnit stav a mazat smí jen admin
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}
