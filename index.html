@@ -350,7 +350,7 @@ $("cartBtn").onclick = () => go("objednavka", true);
 
 /* Čisté adresy: /produkty, /jak-to-funguje, /objednavka (bez #) */
 const ROUTES = { "": "top", "produkty": "produkty", "jak-to-funguje": "jak", "objednavka": "objednavka" };
-const BASE = location.pathname.replace(/(produkty|jak-to-funguje|objednavka)\/?$/, "");
+const BASE = location.pathname.replace(/(produkty|jak-to-funguje|objednavka|index\.html)\/?$/, "");
 function go(route, push) {
   const el = $(ROUTES[route] || "top");
   if (el) el.scrollIntoView({ behavior: push ? "smooth" : "auto" });
@@ -362,7 +362,7 @@ document.addEventListener("click", e => {
   e.preventDefault(); go(a.dataset.route, true);
 });
 addEventListener("popstate", () => go(location.pathname.slice(BASE.length).replace(/\/$/, ""), false));
-let startRoute = location.pathname.slice(BASE.length).replace(/\/$/, "");
+let startRoute = location.pathname.slice(BASE.length).replace(/\/$/, "").replace("index.html", "");
 try { const s = sessionStorage.getItem("route3d"); if (s) { startRoute = s; sessionStorage.removeItem("route3d"); } } catch (x) {}
 if (!(startRoute in ROUTES)) startRoute = "";
 if (startRoute) history.replaceState({ route: startRoute }, "", BASE + startRoute);
