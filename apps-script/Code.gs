@@ -220,7 +220,7 @@ function api(method, path, idToken) {
 }
 function souhrn(o) {
   const lines = o.polozky.map(i => `- ${i.nazev} × ${i.ks} = ${kc(i.cena * i.ks)}`);
-  return [...(lines.length ? lines : ["- vlastní model"]), `Doprava: ${o.doprava}`, `Celkem: ${kc(o.celkem)}`].join("\n");
+  return [...(lines.length ? lines : ["- vlastní model"]), `Doprava: ${o.doprava}` + (o.misto ? ` – ${o.misto}` : ""), `Celkem: ${kc(o.celkem)}`].join("\n");
 }
 function kc(n) { return Math.round(Number(n) || 0).toLocaleString("cs-CZ") + " Kč"; }
 function kc2(n) { return (Number(n) || 0).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " Kč"; }
@@ -244,7 +244,7 @@ function parse(f) {
   const z = d.zakaznik || {};
   return {
     cislo: d.cislo, status: d.status, jmeno: z.jmeno, email: z.email, telefon: z.telefon || "", adresa: z.adresa || "",
-    polozky: d.polozky || [], doprava: (d.doprava && d.doprava.nazev) || "", dopravaCena: (d.doprava && d.doprava.cena) || 0,
+    polozky: d.polozky || [], doprava: (d.doprava && d.doprava.nazev) || "", dopravaCena: (d.doprava && d.doprava.cena) || 0, misto: (d.doprava && d.doprava.misto) ? `${d.doprava.misto.nazev}, ${d.doprava.misto.adresa}` : "",
     celkem: d.celkem, zasilka: d.zasilka || "", zaplaceno: d.zaplaceno === true, faktura: d.faktura || null
   };
 }

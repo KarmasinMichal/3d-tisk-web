@@ -228,7 +228,7 @@ if (!firebaseConfig) {
           <div><h3>Stav</h3><select data-status="${esc(o.id)}" aria-label="Stav objednávky">${Object.entries(ST).map(([k, x]) => `<option value="${k}" ${k === o.status ? "selected" : ""}>${x.label}</option>`).join("")}</select></div>
           <div><h3>Platba</h3><label class="check"><input type="checkbox" data-paid="${esc(o.id)}" ${o.zaplaceno ? "checked" : ""}> Zaplaceno</label></div>
         </div>
-        <div class="items"><h3>Položky</h3>${items}<div><span>Doprava: ${esc(o.doprava?.nazev)}</span><b>${kc(o.doprava?.cena)}</b></div><div><span>Celkem</span><b>${kc(o.celkem)}</b></div></div>
+        <div class="items"><h3>Položky</h3>${items}<div><span>Doprava: ${esc(o.doprava?.nazev)}${o.doprava?.misto ? `<br><small>Výdejní místo: ${esc(o.doprava.misto.nazev)}, ${esc(o.doprava.misto.adresa)} (ID ${esc(o.doprava.misto.id)})</small>` : ""}</span><b>${kc(o.doprava?.cena)}</b></div><div><span>Celkem</span><b>${kc(o.celkem)}</b></div></div>
         <div class="two">
           <div><h3>Zákazník</h3>${esc(z.jmeno)}<br><a href="mailto:${esc(z.email)}">${esc(z.email)}</a><br>${z.telefon ? `<a href="tel:${esc(z.telefon)}">${esc(z.telefon)}</a><br>` : ""}${esc(z.adresa)}</div>
           <div><h3>Tisk</h3>Materiál: ${esc(o.material)}<br>Barva: ${esc(o.barva)}${o.odkaz ? `<br>Model: <a href="${esc(o.odkaz)}" target="_blank" rel="noopener">odkaz</a>` : ""}${o.poznamka ? `<br>Poznámka: ${esc(o.poznamka)}` : ""}</div>

@@ -11,6 +11,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--ink:light-dark(#141414,#f2f2f2);--soft:light-dark(#f3f1ee,#1d1d1d);--line:light-dark(#e2ded8,#2e2e2e);--acc:#ff5a1f;--acc2:light-dark(#d84000,#ff7a45);--mut:light-dark(#5c5c5c,#a8a8a8)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Space Grotesk",sans-serif;line-height:1.05;margin:0}
 h2{font-size:clamp(30px,5vw,44px)}
@@ -216,6 +217,10 @@ legend{font-weight:700;padding:0 6px}
 .empty{color:var(--mut)}
 #done{display:none;border:2px solid var(--acc);border-radius:14px;padding:20px;margin-top:20px}
 #done pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:10px;font-size:14px;overflow-x:auto}
+.pk{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border:2px dashed var(--acc);border-radius:12px;padding:14px}
+.pkSel{color:var(--mut);font-size:15px}
+.pk.ok{border-style:solid}
+.pk.ok .pkSel{color:var(--ink)}
 .err{color:#d11;font-size:14px;grid-column:1/-1;min-height:1em;margin:0}
 </style>
 <section id="objednavka" class="w">
@@ -229,7 +234,11 @@ legend{font-weight:700;padding:0 6px}
         <label>Doprava
           <select id="f_ship" name="ship"></select>
         </label>
-        <label class="full">Doručovací adresa<input id="f_addr" name="addr" autocomplete="street-address"></label>
+        <div class="full" id="packetaBox" hidden>
+          <div class="pk"><div><b>Výdejní místo Zásilkovny *</b><br><span id="pkSel" class="pkSel">Zatím nevybráno</span></div>
+          <button type="button" id="pkBtn">Vybrat pobočku nebo Z-BOX</button></div>
+        </div>
+        <label class="full" id="addrLabel">Doručovací adresa<input id="f_addr" name="addr" autocomplete="street-address"></label>
         <label>Materiál
           <select id="f_mat" name="mat"></select>
         </label>
@@ -289,9 +298,10 @@ const SHOP = {
   address: "Vlkov 99, 594 53 Vlkov",
   materials: ["PLA", "PETG", "TPU (pružný)", "Dle doporučení"],
   colors: ["Černá", "Bílá", "Šedá", "Oranžová", "Červená", "Modrá", "Zelená", "Jiná (do poznámky)"],
+  packetaApiKey: "",   // API klíč Zásilkovny (client.packeta.com) – bez něj se mapa poboček neotevře
   shipping: [
     { name: "Osobní odběr", price: 0 },
-    { name: "Zásilkovna", price: 89 },
+    { name: "Zásilkovna", price: 89, packeta: true },   // výběr pobočky / Z-BOXu
     { name: "PPL na adresu", price: 129 }
   ]
 };
@@ -397,7 +407,36 @@ if (!document.documentElement.classList.contains("locked")) window.goRoute();
 const opts = (id, arr) => $(id).innerHTML = arr.map(x => `<option>${esc(x)}</option>`).join("");
 opts("f_mat", SHOP.materials); opts("f_col", SHOP.colors);
 opts("f_ship", SHOP.shipping.map(s => s.name + (s.price ? " (" + kc(s.price) + ")" : "")));
-$("f_ship").onchange = renderCart;
+let pkPoint = null;
+function shipUI() {
+  const s = ship();
+  $("packetaBox").hidden = !s.packeta;
+  $("addrLabel").hidden = !!s.packeta || s.price === 0;
+}
+$("f_ship").onchange = () => { renderCart(); shipUI(); };
+function loadPacketa() {
+  return window.Packeta ? Promise.resolve() : new Promise((ok, fail) => {
+    const sc = document.createElement("script");
+    sc.src = "https://widget.packeta.com/v6/www/js/library.js";
+    sc.onload = ok; sc.onerror = () => fail(new Error("Widget Zásilkovny se nepodařilo načíst."));
+    document.head.appendChild(sc);
+  });
+}
+$("pkBtn").onclick = async () => {
+  if (!SHOP.packetaApiKey) { $("err").textContent = "Výběr pobočky zatím není zapojený – napište prosím pobočku do poznámky."; return; }
+  try {
+    await loadPacketa();
+    Packeta.Widget.pick(SHOP.packetaApiKey, point => {
+      if (!point) return;
+      pkPoint = { id: String(point.id), nazev: point.name || "", adresa: [point.street, point.zip, point.city].filter(Boolean).join(", ") };
+      $("pkSel").textContent = pkPoint.nazev + (pkPoint.adresa ? " – " + pkPoint.adresa : "");
+      $("pkSel").parentElement.parentElement.classList.add("ok");
+      $("pkBtn").textContent = "Změnit výdejní místo";
+      $("err").textContent = "";
+    }, { country: "cz", language: "cs" });
+  } catch (x) { $("err").textContent = x.message; }
+};
+shipUI();
 
 ["shopName", "fName"].forEach(i => $(i).textContent = SHOP.name);
 $("fMail").textContent = SHOP.email; $("fMail").href = "mailto:" + SHOP.email;
@@ -430,6 +469,7 @@ $("form").addEventListener("submit", async e => {
   if (!v("f_name")) err = "Vyplňte jméno.";
   else if (!/^\S+@\S+\.\S+$/.test(v("f_email"))) err = "Zadejte platný e-mail.";
   else if (!ids.length && !$("f_custom").checked && !v("f_note")) err = "Přidejte produkt do košíku nebo popište vlastní model.";
+  else if (ship().packeta && SHOP.packetaApiKey && !pkPoint) err = "Vyberte výdejní místo Zásilkovny.";
   else if (!$("f_gdpr").checked) err = "Potvrďte souhlas s obchodními podmínkami.";
   $("err").textContent = err;
   if (err) return;
@@ -442,7 +482,7 @@ $("form").addEventListener("submit", async e => {
   const order = {
     cislo, status: "nova",
     zakaznik: { jmeno: v("f_name"), email: v("f_email"), telefon: v("f_phone"), adresa: v("f_addr") },
-    polozky: items, doprava: { nazev: s.name, cena: s.price }, celkem: total,
+    polozky: items, doprava: { nazev: s.name, cena: s.price, ...(s.packeta && pkPoint ? { misto: pkPoint } : {}) }, celkem: total,
     material: v("f_mat"), barva: v("f_col"),
     vlastniModel: $("f_custom").checked, odkaz: v("f_link"), poznamka: v("f_note")
   };
@@ -450,7 +490,7 @@ $("form").addEventListener("submit", async e => {
   const txt = [
     `OBJEDNÁVKA č. ${cislo} – ${SHOP.name}`, "",
     "Produkty:", ...(lines.length ? lines : ["- žádné"]),
-    `Doprava: ${s.name} (${kc(s.price)})`, `Celkem: ${kc(total)}`, "",
+    `Doprava: ${s.name} (${kc(s.price)})` + (s.packeta && pkPoint ? `\nVýdejní místo: ${pkPoint.nazev}, ${pkPoint.adresa} (ID ${pkPoint.id})` : ""), `Celkem: ${kc(total)}`, "",
     `Materiál: ${order.material}`, `Barva: ${order.barva}`,
     order.vlastniModel ? `Vlastní model: ${order.odkaz || "pošlu soubor"}` : "",
     order.poznamka ? `Poznámka: ${order.poznamka}` : "", "",
@@ -475,7 +515,7 @@ $("form").addEventListener("submit", async e => {
   $("done").style.display = "block";
   $("done").scrollIntoView({ block: "nearest" });
   btn.disabled = false; btn.textContent = "Objednat s povinností platby";
-  if (ok) { cart = {}; renderCart(); e.target.reset(); }
+  if (ok) { cart = {}; renderCart(); e.target.reset(); pkPoint = null; $("pkSel").textContent = "Zatím nevybráno"; $("pkSel").parentElement.parentElement.classList.remove("ok"); $("pkBtn").textContent = "Vybrat pobočku nebo Z-BOX"; shipUI(); }
 });
 $("copy").onclick = async () => {
   try { await navigator.clipboard.writeText($("out").textContent); $("copy").textContent = "Zkopírováno ✓"; }
