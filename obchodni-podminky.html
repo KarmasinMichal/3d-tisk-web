@@ -46,7 +46,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 <h2 id="prodavajici">1. Prodávající</h2>
 <div class="box">
   <b>Ing. Michal Karmasín</b><br>
-  IČO: 02017784<br>
+  IČO: 02017784<br>  Prodávající není plátcem DPH.<br>
   Sídlo: Vlkov 99, 594 53 Vlkov<br>
   Fyzická osoba podnikající podle živnostenského zákona, zapsaná v živnostenském rejstříku vedeném Městským úřadem Velké Meziříčí.<br>
   E-mail: <a href="mailto:michalek.lucinka.charlie@gmail.com">michalek.lucinka.charlie@gmail.com</a><br>
@@ -64,10 +64,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 
 <h2 id="cena">3. Cena a platba</h2>
 <ol>
-  <li>Ceny uvedené na webu jsou konečné. Cena dopravy se zobrazuje v košíku před odesláním objednávky.</li>
+  <li>Ceny uvedené na webu jsou konečné. Prodávající není plátcem DPH. Cena dopravy se zobrazuje v košíku před odesláním objednávky.</li>
   <li>Kupující může zaplatit bankovním převodem na účet uvedený v potvrzení objednávky, nebo v hotovosti při osobním odběru.</li>
   <li>Při platbě převodem začne prodávající zboží vyrábět po připsání platby na účet.</li>
-  <li>Daňový doklad prodávající zašle kupujícímu e-mailem.</li>
+  <li>Fakturu (doklad o prodeji) prodávající zašle kupujícímu e-mailem.</li>
 </ol>
 
 <h2 id="dodani">4. Dodání zboží</h2>
@@ -141,7 +141,7 @@ const $ = id => document.getElementById(id);
 const SHOP_EMAIL = "michalek.lucinka.charlie@gmail.com";
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
 async function save(data) {
-  const cfg = await import("./firebase-config.js?v=5");
+  const cfg = await import("./firebase-config.js?v=6");
   const { initializeApp, getApps } = await import(FB + "firebase-app.js");
   const { getFirestore, collection, addDoc, serverTimestamp } = await import(FB + "firebase-firestore.js");
   const app = getApps()[0] || initializeApp(cfg.firebaseConfig);

@@ -220,7 +220,7 @@ legend{font-weight:700;padding:0 6px}
         <label class="full">Poznámka<textarea id="f_note" name="note" placeholder="Rozměry, počet kusů, termín…"></textarea></label>
         <label class="check full"><input type="checkbox" id="f_gdpr" required> <span>Souhlasím s <a href="obchodni-podminky.html" target="_blank">obchodními podmínkami</a> a beru na vědomí <a href="obchodni-podminky.html#osobni-udaje" target="_blank">zpracování osobních údajů</a> *</span></label>
         <p class="err" id="err" role="alert"></p>
-        <div class="full"><button type="submit">Odeslat objednávku</button></div>
+        <div class="full"><button type="submit">Objednat s povinností platby</button></div>
       </form>
       <div id="done" aria-live="polite">
         <h3 id="doneTitle">Objednávka odeslána</h3>
@@ -247,7 +247,7 @@ footer h3{font-size:24px;margin-bottom:8px}
 </style>
 <footer><div class="w">
   <div><h3 id="fName">Vrstva</h3><p style="margin:0">3D tisk na zakázku</p></div>
-  <div>Provozovatel: <span id="fSeller"></span><br><span id="fIco"></span>, <span id="fAddr"></span><br>E-mail: <a id="fMail" href="#"></a><span id="fTelWrap"><br>Telefon: <span id="fTel"></span></span></div>
+  <div>Provozovatel: <span id="fSeller"></span><br><span id="fIco"></span>, <span id="fAddr"></span><br>Neplátce DPH<br>E-mail: <a id="fMail" href="#"></a><span id="fTelWrap"><br>Telefon: <span id="fTel"></span></span></div>
   <div><a href="obchodni-podminky.html">Obchodní podmínky</a><br><a href="obchodni-podminky.html#reklamace">Reklamace</a><br><a href="obchodni-podminky.html#osobni-udaje">Osobní údaje</a><br><a href="obchodni-podminky.html#odstoupeni" style="font-weight:700">Odstoupit od smlouvy</a></div>
 </div></footer>
 
@@ -381,7 +381,7 @@ $("fSeller").textContent = SHOP.seller; $("fAddr").textContent = SHOP.address;
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
 async function saveToFirebase(order) {
-  const cfg = await import("./firebase-config.js?v=5");
+  const cfg = await import("./firebase-config.js?v=6");
   if (!cfg.firebaseConfig) throw new Error("Firebase není nastavený");
   const { initializeApp, getApps } = await import(FB + "firebase-app.js");
   const { getFirestore, collection, addDoc, serverTimestamp } = await import(FB + "firebase-firestore.js");
@@ -449,7 +449,7 @@ $("form").addEventListener("submit", async e => {
   $("mailA").style.display = ok ? "none" : "";
   $("done").style.display = "block";
   $("done").scrollIntoView({ block: "nearest" });
-  btn.disabled = false; btn.textContent = "Odeslat objednávku";
+  btn.disabled = false; btn.textContent = "Objednat s povinností platby";
   if (ok) { cart = {}; renderCart(); e.target.reset(); }
 });
 $("copy").onclick = async () => {

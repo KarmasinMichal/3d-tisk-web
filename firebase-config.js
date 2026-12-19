@@ -17,3 +17,15 @@ export const ADMIN_EMAILS = ["michal.karmasin@gmail.com"];
 // Adresa Google Apps Scriptu pro e-maily zákazníkům (Nasazení → Webová aplikace → URL).
 // Prázdné = e-maily se automaticky neposílají.
 export const NOTIFY_URL = "https://script.google.com/macros/s/AKfycbzAr1i4Gw2lhcKYTH109aBvluO6TH96g8qWZASiP6yz1HpLNehV_6MHcUWVgiqYjNlb/exec";
+
+// Údaje pro faktury
+export const INVOICE = {
+  dodavatel: "Ing. Michal Karmasín",
+  adresa: ["Vlkov 99", "594 53 Vlkov"],
+  ico: "02017784",
+  rejstrik: "Fyzická osoba zapsaná v živnostenském rejstříku, MěÚ Velké Meziříčí",
+  email: "michalek.lucinka.charlie@gmail.com",
+  telefon: "+420 777 022 657",
+  ucet: "",            // číslo účtu, např. "123456789/0800" (prázdné = bez QR platby)
+  splatnostDni: 14
+};

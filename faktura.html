@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Faktura</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#eceae6;color:#141414;font:14px/1.45 Inter,system-ui,sans-serif}
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:16px}
+button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;background:#ff5a1f;color:#fff;text-decoration:none;display:inline-flex;align-items:center}
+.btn.ghost{background:#fff;color:#141414;box-shadow:inset 0 0 0 1px #ccc}
+.page{background:#fff;max-width:210mm;min-height:297mm;margin:0 auto 30px;padding:16mm 15mm;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+h1{font:700 30px "Space Grotesk",sans-serif;margin:0}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;border-bottom:4px solid #ff5a1f;padding-bottom:14px;margin-bottom:18px}
+.num{font-size:16px;text-align:right}
+.num b{display:block;font:700 22px "Space Grotesk",sans-serif}
+.parties{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:18px}
+.parties h3,.info h3{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#777;margin:0 0 6px}
+.info{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;background:#f5f3f0;border-radius:8px;padding:12px 14px;margin-bottom:18px}
+.info div span{display:block;font-size:12px;color:#777}
+table{width:100%;border-collapse:collapse;margin-bottom:14px}
+th{text-align:left;font-size:12px;color:#777;border-bottom:2px solid #141414;padding:6px 4px}
+td{padding:8px 4px;border-bottom:1px solid #e2ded8}
+.r{text-align:right;white-space:nowrap}
+.total{display:flex;justify-content:flex-end;align-items:baseline;gap:20px;font:700 22px "Space Grotesk",sans-serif;margin:10px 0 20px}
+.pay{display:flex;gap:20px;align-items:center;border:1px solid #e2ded8;border-radius:8px;padding:12px 14px}
+#qr{width:120px;height:120px;flex:none}
+#qr img,#qr canvas{width:120px!important;height:120px!important}
+.paid{color:#1a8f3c;font-weight:700;font-size:18px}
+.foot{margin-top:30px;font-size:12px;color:#777}
+#msg{text-align:center;padding:60px 20px}
+@media(max-width:600px){.page{padding:20px 16px;min-height:0}.parties,.info{grid-template-columns:1fr}}
+@media print{body{background:#fff}.bar,#msg{display:none}.page{box-shadow:none;margin:0;padding:0;min-height:0}@page{size:A4;margin:14mm}}
+</style>
+</head>
+<body>
+<div class="bar"><button type="button" id="print">Vytisknout / uložit jako PDF</button><a class="btn ghost" id="mail" href="#">Napsat zákazníkovi</a><a class="btn ghost" href="admin.html">Zpět do administrace</a></div>
+<div id="msg">Načítám fakturu…</div>
+
+<div class="page" id="page" hidden>
+  <div class="top">
+    <h1>Faktura</h1>
+    <div class="num">Číslo dokladu<b id="cislo"></b></div>
+  </div>
+  <div class="parties">
+    <div><h3>Dodavatel</h3><div id="dod"></div></div>
+    <div><h3>Odběratel</h3><div id="odb"></div></div>
+  </div>
+  <div class="info">
+    <div><span>Datum vystavení</span><b id="dVyst"></b></div>
+    <div><span>Datum uskutečnění plnění</span><b id="dDuzp"></b></div>
+    <div><span>Datum splatnosti</span><b id="dSplat"></b></div>
+    <div><span>Způsob úhrady</span><b id="zpusob"></b></div>
+    <div><span>Variabilní symbol</span><b id="vs"></b></div>
+    <div><span>Objednávka</span><b id="obj"></b></div>
+  </div>
+  <table>
+    <thead><tr><th>Položka</th><th class="r">Množství</th><th class="r">Cena za kus</th><th class="r">Celkem</th></tr></thead>
+    <tbody id="items"></tbody>
+  </table>
+  <div class="total"><span>Celkem k úhradě</span><span id="celkem"></span></div>
+  <div class="pay" id="pay"><div id="qr"></div><div id="payTxt"></div></div>
+  <p class="foot">Dodavatel není plátcem DPH. <span id="rej"></span></p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script type="module">
+import { firebaseConfig, ADMIN_EMAILS, INVOICE } from "./firebase-config.js?v=6";
+const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const kc = n => (Number(n) || 0).toLocaleString("cs-CZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " Kč";
+const fmt = iso => { const [y, m, d] = iso.split("-").map(Number); return `${d}. ${m}. ${y}`; };
+const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const msg = t => { $("msg").textContent = t; $("msg").hidden = false; };
+
+// České číslo účtu -> IBAN (pro QR platbu)
+function iban(acc) {
+  const m = String(acc).replace(/\s/g, "").match(/^(?:(\d{1,6})-)?(\d{2,10})\/(\d{4})$/);
+  if (!m) return "";
+  const bban = m[3] + (m[1] || "").padStart(6, "0") + m[2].padStart(10, "0");
+  const check = 98n - BigInt(bban + "123500") % 97n;   // "CZ00" -> 12 35 00
+  return "CZ" + String(check).padStart(2, "0") + bban;
+}
+
+$("print").onclick = () => window.print();
+
+const id = new URLSearchParams(location.search).get("id");
+if (!id) msg("Chybí ID objednávky.");
+else {
+  const { initializeApp } = await import(FB + "firebase-app.js");
+  const A = await import(FB + "firebase-auth.js");
+  const F = await import(FB + "firebase-firestore.js");
+  const app = initializeApp(firebaseConfig);
+  const auth = A.getAuth(app), db = F.getFirestore(app);
+  A.onAuthStateChanged(auth, async user => {
+    if (!user || !ADMIN_EMAILS.includes(user.email)) { msg("Nejste přihlášený. Přihlaste se v administraci a otevřete fakturu znovu."); return; }
+    try {
+      const ref = F.doc(db, "orders", id);
+      let snap = await F.getDoc(ref);
+      if (!snap.exists()) { msg("Objednávka neexistuje."); return; }
+      let o = snap.data();
+      if (!o.faktura) {
+        // Přidělení dalšího čísla v řadě pro letošní rok
+        const today = new Date(), rok = today.getFullYear();
+        const all = await F.getDocs(F.query(F.collection(db, "orders"), F.where("faktura.rok", "==", rok)));
+        const poradi = all.docs.reduce((mx, d) => Math.max(mx, d.data().faktura?.poradi || 0), 0) + 1;
+        const spl = new Date(today); spl.setDate(spl.getDate() + (INVOICE.splatnostDni || 14));
+        const faktura = { rok, poradi, cislo: `${rok}${String(poradi).padStart(3, "0")}`, vystaveno: isoLocal(today), duzp: isoLocal(today), splatnost: isoLocal(spl) };
+        await F.updateDoc(ref, { faktura });
+        o = { ...o, faktura };
+      }
+      render(o);
+    } catch (e) { msg("Fakturu se nepodařilo načíst: " + e.message); }
+  });
+}
+
+function render(o) {
+  const f = o.faktura, z = o.zakaznik || {};
+  document.title = "Faktura " + f.cislo;
+  $("cislo").textContent = f.cislo;
+  $("dod").innerHTML = `<b>${esc(INVOICE.dodavatel)}</b><br>${INVOICE.adresa.map(esc).join("<br>")}<br>IČO: ${esc(INVOICE.ico)}<br>Neplátce DPH<br>${esc(INVOICE.email)}<br>${esc(INVOICE.telefon)}`;
+  $("odb").innerHTML = `<b>${esc(z.jmeno)}</b><br>${z.adresa ? esc(z.adresa) + "<br>" : ""}${esc(z.email)}${z.telefon ? "<br>" + esc(z.telefon) : ""}`;
+  $("dVyst").textContent = fmt(f.vystaveno);
+  $("dDuzp").textContent = fmt(f.duzp);
+  $("dSplat").textContent = fmt(f.splatnost);
+  const osobne = o.doprava?.nazev === "Osobní odběr";
+  $("zpusob").textContent = INVOICE.ucet ? (osobne ? "Převodem nebo hotově" : "Převodem") : "Hotově";
+  $("vs").textContent = f.cislo;
+  $("obj").textContent = o.cislo;
+  const rows = (o.polozky || []).map(i => `<tr><td>${esc(i.nazev)}</td><td class="r">${esc(i.ks)} ks</td><td class="r">${kc(i.cena)}</td><td class="r">${kc(i.cena * i.ks)}</td></tr>`);
+  if (!rows.length) rows.push(`<tr><td>3D tisk podle vlastního modelu${o.poznamka ? " – " + esc(o.poznamka.slice(0, 120)) : ""}</td><td class="r">1 ks</td><td class="r">${kc(o.celkem - (o.doprava?.cena || 0))}</td><td class="r">${kc(o.celkem - (o.doprava?.cena || 0))}</td></tr>`);
+  if (o.doprava?.cena) rows.push(`<tr><td>Doprava – ${esc(o.doprava.nazev)}</td><td class="r">1</td><td class="r">${kc(o.doprava.cena)}</td><td class="r">${kc(o.doprava.cena)}</td></tr>`);
+  $("items").innerHTML = rows.join("");
+  $("celkem").textContent = kc(o.celkem);
+
+  const ib = iban(INVOICE.ucet);
+  if (o.zaplaceno) { $("pay").innerHTML = `<div class="paid">Uhrazeno – neplaťte</div>`; }
+  else if (INVOICE.ucet) {
+    $("payTxt").innerHTML = `<b>Platba převodem</b><br>Číslo účtu: ${esc(INVOICE.ucet)}<br>${ib ? "IBAN: " + esc(ib) + "<br>" : ""}Variabilní symbol: ${esc(f.cislo)}<br>Částka: ${kc(o.celkem)}${ib ? "<br><small>Naskenujte QR kód v bankovní aplikaci.</small>" : ""}`;
+    if (ib && window.QRCode) new QRCode($("qr"), { text: `SPD*1.0*ACC:${ib}*AM:${Number(o.celkem).toFixed(2)}*CC:CZK*X-VS:${f.cislo}*MSG:FAKTURA ${f.cislo}`, width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M });
+    else $("qr").hidden = true;
+  } else { $("pay").hidden = true; }
+  $("rej").textContent = INVOICE.rejstrik + ".";
+  $("mail").href = `mailto:${encodeURIComponent(z.email || "")}?subject=${encodeURIComponent("Faktura " + f.cislo + " k objednávce č. " + o.cislo)}&body=${encodeURIComponent(`Dobrý den,\n\nv příloze posíláme fakturu č. ${f.cislo} k Vaší objednávce č. ${o.cislo}.\nČástka k úhradě: ${kc(o.celkem)}, splatnost ${fmt(f.splatnost)}${INVOICE.ucet ? `, účet ${INVOICE.ucet}, VS ${f.cislo}` : ""}.\n\nS pozdravem\n${INVOICE.dodavatel}`)}`;
+  $("msg").hidden = true; $("page").hidden = false;
+}
+</script>
+</body>
+</html>

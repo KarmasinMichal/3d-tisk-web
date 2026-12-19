@@ -101,7 +101,7 @@ a{color:inherit}
 
 <div id="toast" role="status" hidden></div>
 <script type="module">
-import { firebaseConfig, ADMIN_EMAILS, NOTIFY_URL } from "./firebase-config.js?v=5";
+import { firebaseConfig, ADMIN_EMAILS, NOTIFY_URL } from "./firebase-config.js?v=6";
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -238,6 +238,7 @@ if (!firebaseConfig) {
         <div><h3>Moje poznámka (zákazník ji nevidí)</h3><textarea data-note="${esc(o.id)}" rows="2">${esc(o.interni)}</textarea></div>
         <div class="acts">
           <a class="btn" href="${mailHref(o)}">Napsat zákazníkovi</a>
+          <a class="btn ghost" href="faktura.html?id=${encodeURIComponent(o.id)}" target="_blank" rel="noopener">${o.faktura ? "Faktura " + esc(o.faktura.cislo) : "Vystavit fakturu"}</a>
           ${z.telefon ? `<a class="btn ghost" href="tel:${esc(z.telefon)}">Zavolat</a>` : ""}
           <button type="button" class="${confirmDel === o.id ? "del" : "ghost"}" data-del="${esc(o.id)}">${confirmDel === o.id ? "Opravdu smazat?" : "Smazat"}</button>
         </div>
