@@ -120,12 +120,14 @@ $("notifyOn").onchange = e => { notifyOn = e.target.checked; try { localStorage.
 const SHOP_NAME = "Vrstva";
 const ST = {
   nova:     { label: "Nová",      color: "#ff5a1f" },
+  prijato:  { label: "Přijato + faktura", color: "#d4a000" },
   tiskne:   { label: "Tiskne se", color: "#1e6fd9" },
   hotovo:   { label: "Hotovo",    color: "#7b3fd1" },
   odeslano: { label: "Odesláno",  color: "#1a8f3c" },
   zruseno:  { label: "Zrušeno",   color: "#888888" }
 };
 const MAIL = {
+  prijato: o => `Vaši objednávku č. ${o.cislo} jsme přijali. Fakturu s platebními údaji posíláme v příloze.`,
   nova: o => `potvrzujeme přijetí Vaší objednávky č. ${o.cislo}.\n\nCelková cena: ${kc(o.celkem)}\nPředpokládaný termín výroby: \n\nPlatební údaje: \n`,
   tiskne: o => `Vaše objednávka č. ${o.cislo} se právě tiskne. Jakmile bude hotová, dáme Vám vědět.`,
   hotovo: o => `Vaše objednávka č. ${o.cislo} je hotová. ${o.doprava?.nazev === "Osobní odběr" ? "Můžete si ji vyzvednout." : "Brzy ji odešleme."}`,
@@ -200,7 +202,7 @@ if (!firebaseConfig) {
     const nW = withdrawals.filter(w => w.status === "nove").length;
     document.title = (nNew + nW ? `(${nNew + nW}) ` : "") + "Objednávky – administrace";
     $("sNew").textContent = nNew;
-    $("sWork").textContent = orders.filter(o => o.status === "tiskne" || o.status === "hotovo").length;
+    $("sWork").textContent = orders.filter(o => ["prijato", "tiskne", "hotovo"].includes(o.status)).length;
     const now = new Date();
     $("sMonth").textContent = kc(orders.filter(o => o.status !== "zruseno" && o.createdAt?.toDate && o.createdAt.toDate().getMonth() === now.getMonth() && o.createdAt.toDate().getFullYear() === now.getFullYear()).reduce((s, o) => s + (o.celkem || 0), 0));
 
@@ -251,13 +253,13 @@ if (!firebaseConfig) {
     return `mailto:${encodeURIComponent(o.zakaznik?.email || "")}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
   }
   const upd = (id, data) => F.updateDoc(F.doc(db, "orders", id), { ...data, upraveno: F.serverTimestamp() }).then(() => true, e => { alertMsg(e.message); return false; });
-  async function notify(id, stav) {
-    if (!NOTIFY_URL || !notifyOn) { toast("Stav uložen."); return; }
-    toast("Stav uložen, posílám e-mail zákazníkovi…");
+  async function notify(id, stav, event) {
+    if (!NOTIFY_URL || !notifyOn) { toast("Uloženo."); return; }
+    toast(stav === "prijato" ? "Vystavuji fakturu a posílám ji zákazníkovi…" : "Uloženo, posílám e-mail zákazníkovi…");
     try {
       const idToken = await auth.currentUser.getIdToken();
-      const r = await fetch(NOTIFY_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ orderId: id, idToken }) }).then(x => x.json());
-      if (r.ok) { toast("E-mail odeslán na " + r.to); await upd(id, { posledniEmail: { stav, kdy: F.serverTimestamp() } }); }
+      const r = await fetch(NOTIFY_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ orderId: id, idToken, event }) }).then(x => x.json());
+      if (r.ok) { toast((event ? "Potvrzení platby odesláno na " : r.faktura ? `Faktura ${r.faktura} odeslána na ` : "E-mail odeslán na ") + r.to); await upd(id, { posledniEmail: { stav, kdy: F.serverTimestamp() } }); }
       else toast("E-mail se nepodařilo odeslat: " + r.error);
     } catch (err) { toast("E-mail se nepodařilo odeslat: " + err.message); }
   }
@@ -277,7 +279,7 @@ if (!firebaseConfig) {
     const s = e.target.dataset.status, p = e.target.dataset.paid, n = e.target.dataset.note;
     if (s) upd(s, { status: e.target.value }).then(ok => ok && notify(s, e.target.value));
     if (e.target.dataset.track) upd(e.target.dataset.track, { zasilka: e.target.value.trim() });
-    if (p) upd(p, { zaplaceno: e.target.checked });
+    if (p) upd(p, { zaplaceno: e.target.checked }).then(ok => ok && e.target.checked && notify(p, "zaplaceno", "zaplaceno"));
     if (n) upd(n, { interni: e.target.value });
   });
   $("search").addEventListener("input", e => { q = e.target.value; render(); });
