@@ -92,7 +92,8 @@ a{color:inherit}
     <div><b id="sWork">0</b><span>rozpracovaných</span></div>
     <div><b id="sMonth">0 Kč</b><span>tento měsíc</span></div>
   </div>
-  <section id="wd" hidden><h2>Odstoupení od smlouvy</h2><div id="wdList"></div></section>
+  <section id="wd" hidden><h2>Odstoupení od smlouvy</h2><div id="wdList"></div><button type="button" class="ghost" id="wdMore" hidden></button></section>
+  <p style="margin:0 0 12px"><button type="button" class="ghost" id="wdLink" hidden></button></p>
   <div class="notify"><label class="check"><input type="checkbox" id="notifyOn"> Při změně stavu poslat zákazníkovi e-mail</label><small id="notifyNote"></small></div>
   <div class="tabs" id="tabs"></div>
   <input id="search" type="search" placeholder="Hledat jméno, číslo, e-mail…" aria-label="Hledat">
@@ -176,9 +177,16 @@ if (!firebaseConfig) {
   const date = o => o.createdAt?.toDate ? o.createdAt.toDate().toLocaleString("cs-CZ", { day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "právě teď";
 
   const WST = { nove: "Nové", potvrzeno: "Potvrzeno zákazníkovi", vyrizeno: "Vyřízeno (peníze vráceny)" };
+  let showDoneW = false;
   function renderW() {
-    $("wd").hidden = !withdrawals.length;
-    $("wdList").innerHTML = withdrawals.map(w => `<div class="wd ${w.status === "vyrizeno" ? "done" : ""}">
+    const active = withdrawals.filter(w => w.status !== "vyrizeno"), done = withdrawals.length - active.length;
+    const list = showDoneW ? withdrawals : active;
+    $("wd").hidden = !active.length && !showDoneW;
+    $("wdMore").hidden = !done;
+    $("wdMore").textContent = showDoneW ? "Skrýt vyřízená" : `Zobrazit vyřízená (${done})`;
+    $("wdLink").hidden = !done || !$("wd").hidden;
+    $("wdLink").textContent = `Vyřízená odstoupení (${done})`;
+    $("wdList").innerHTML = list.map(w => `<div class="wd ${w.status === "vyrizeno" ? "done" : ""}">
       <div><b>${esc(w.jmeno)}</b> · objednávka č. ${esc(w.cisloObjednavky)} · <span class="d">${date(w)}</span></div>
       <div class="d">E-mail: <a href="mailto:${esc(w.email)}">${esc(w.email)}</a>${w.adresa ? " · " + esc(w.adresa) : ""}${w.datumPrevzeti ? " · převzato " + esc(w.datumPrevzeti) : ""}${w.ucet ? " · účet " + esc(w.ucet) : ""}${w.zbozi ? "<br>Zboží: " + esc(w.zbozi) : ""}</div>
       <div class="acts">
@@ -268,6 +276,7 @@ if (!firebaseConfig) {
   document.addEventListener("click", e => {
     const t = e.target.closest("[data-tab]"); if (t) { filter = t.dataset.tab; render(); return; }
     const wc = e.target.closest("[data-wconfirm]"); if (wc) { confirmW(wc.dataset.wconfirm); return; }
+    if (e.target.id === "wdMore" || e.target.id === "wdLink") { showDoneW = !showDoneW; renderW(); return; }
     const d = e.target.closest("[data-del]");
     if (d) {
       if (confirmDel === d.dataset.del) { confirmDel = null; F.deleteDoc(F.doc(db, "orders", d.dataset.del)).catch(x => alertMsg(x.message)); }
