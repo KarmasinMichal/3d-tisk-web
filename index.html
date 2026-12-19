@@ -217,7 +217,7 @@ legend{font-weight:700;padding:0 6px}
           <label style="margin-top:10px">Odkaz na model (Printables, Thingiverse, cloud)<input id="f_link" name="link" type="url" placeholder="https://"></label>
         </fieldset>
         <label class="full">Poznámka<textarea id="f_note" name="note" placeholder="Rozměry, počet kusů, termín…"></textarea></label>
-        <label class="check full"><input type="checkbox" id="f_gdpr" required> Souhlasím se zpracováním údajů pro vyřízení objednávky *</label>
+        <label class="check full"><input type="checkbox" id="f_gdpr" required> <span>Souhlasím s <a href="obchodni-podminky.html" target="_blank">obchodními podmínkami</a> a beru na vědomí <a href="obchodni-podminky.html#osobni-udaje" target="_blank">zpracování osobních údajů</a> *</span></label>
         <p class="err" id="err" role="alert"></p>
         <div class="full"><button type="submit">Odeslat objednávku</button></div>
       </form>
@@ -246,7 +246,8 @@ footer h3{font-size:24px;margin-bottom:8px}
 </style>
 <footer><div class="w">
   <div><h3 id="fName">Vrstva</h3><p style="margin:0">3D tisk na zakázku</p></div>
-  <div>E-mail: <a id="fMail" href="#"></a><br>Telefon: <span id="fTel"></span><br><span id="fIco"></span></div>
+  <div>Provozovatel: <span id="fSeller"></span><br><span id="fIco"></span>, <span id="fAddr"></span><br>E-mail: <a id="fMail" href="#"></a><span id="fTelWrap"><br>Telefon: <span id="fTel"></span></span></div>
+  <div><a href="obchodni-podminky.html">Obchodní podmínky</a><br><a href="obchodni-podminky.html#reklamace">Reklamace</a><br><a href="obchodni-podminky.html#osobni-udaje">Osobní údaje</a><br><a href="obchodni-podminky.html#odstoupeni" style="font-weight:700">Odstoupit od smlouvy</a></div>
 </div></footer>
 
 <script>
@@ -256,8 +257,10 @@ footer h3{font-size:24px;margin-bottom:8px}
 const SHOP = {
   name: "Vrstva",
   email: "michalek.lucinka.charlie@gmail.com",
-  phone: "+420 777 123 456",
-  ico: "IČO: 12345678",
+  phone: "",                              // telefon (nepovinné)
+  seller: "Ing. Michal Karmasín",          // prodávající (podnikatel)
+  ico: "IČO: 02017784",
+  address: "Vlkov 99, 594 53 Vlkov",
   materials: ["PLA", "PETG", "TPU (pružný)", "Dle doporučení"],
   colors: ["Černá", "Bílá", "Šedá", "Oranžová", "Červená", "Modrá", "Zelená", "Jiná (do poznámky)"],
   shipping: [
@@ -351,7 +354,8 @@ $("f_ship").onchange = renderCart;
 
 ["shopName", "fName"].forEach(i => $(i).textContent = SHOP.name);
 $("fMail").textContent = SHOP.email; $("fMail").href = "mailto:" + SHOP.email;
-$("fTel").textContent = SHOP.phone; $("fIco").textContent = SHOP.ico;
+$("fTel").textContent = SHOP.phone; $("fTelWrap").hidden = !SHOP.phone; $("fIco").textContent = SHOP.ico;
+$("fSeller").textContent = SHOP.seller; $("fAddr").textContent = SHOP.address;
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
 async function saveToFirebase(order) {
@@ -379,7 +383,7 @@ $("form").addEventListener("submit", async e => {
   if (!v("f_name")) err = "Vyplňte jméno.";
   else if (!/^\S+@\S+\.\S+$/.test(v("f_email"))) err = "Zadejte platný e-mail.";
   else if (!ids.length && !$("f_custom").checked && !v("f_note")) err = "Přidejte produkt do košíku nebo popište vlastní model.";
-  else if (!$("f_gdpr").checked) err = "Potvrďte souhlas se zpracováním údajů.";
+  else if (!$("f_gdpr").checked) err = "Potvrďte souhlas s obchodními podmínkami.";
   $("err").textContent = err;
   if (err) return;
 
