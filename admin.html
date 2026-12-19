@@ -229,7 +229,7 @@ if (!firebaseConfig) {
     return `<details class="ord" data-id="${esc(o.id)}" style="--st:${s.color}" ${isOpen ? "open" : ""}>
       <summary>
         <span class="n">${esc(z.jmeno)} <span class="d">č. ${esc(o.cislo)}</span></span><span class="t">${kc(o.celkem)}</span>
-        <span class="d">${date(o)}${o.vlastniModel ? " · vlastní model" : ""} ${o.zaplaceno ? '<span class="paid">· zaplaceno</span>' : ""}</span><span class="badge">${s.label}</span>
+        <span class="d">${date(o)}${o.vlastniModel ? " · vlastní model" : ""}${o.doprava?.misto ? " · " + esc(o.doprava.misto.nazev) : o.doprava?.nazev ? " · " + esc(o.doprava.nazev) : ""} ${o.zaplaceno ? '<span class="paid">· zaplaceno</span>' : ""}</span><span class="badge">${s.label}</span>
       </summary>
       <div class="body">
         <div class="two">
