@@ -9,7 +9,7 @@
 
 const PROJECT_ID = "d-tisk-8b489";
 const SHOP_NAME = "Vrstvík";           // název dílny v podpisu e-mailu
-const SHOP_WEB = "https://karmasinmichal.github.io/3d-tisk-web/";
+const SHOP_WEB = "https://vrstvik.cz/";
 
 // Údaje na fakturu
 const DODAVATEL = {
