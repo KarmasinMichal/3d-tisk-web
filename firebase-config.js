@@ -16,4 +16,4 @@ export const ADMIN_EMAILS = ["michal.karmasin@gmail.com"];
 
 // Adresa Google Apps Scriptu pro e-maily zákazníkům (Nasazení → Webová aplikace → URL).
 // Prázdné = e-maily se automaticky neposílají.
-export const NOTIFY_URL = "";
+export const NOTIFY_URL = "https://script.google.com/macros/s/AKfycbzAr1i4Gw2lhcKYTH109aBvluO6TH96g8qWZASiP6yz1HpLNehV_6MHcUWVgiqYjNlb/exec";
