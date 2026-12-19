@@ -176,7 +176,7 @@ if (!firebaseConfig) {
 
   const date = o => o.createdAt?.toDate ? o.createdAt.toDate().toLocaleString("cs-CZ", { day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "právě teď";
 
-  const WST = { nove: "Nové", potvrzeno: "Potvrzeno zákazníkovi", vyrizeno: "Vyřízeno (peníze vráceny)" };
+  const WST = { nove: "Nové", potvrzeno: "Přijato (pošle e-mail)", vyrizeno: "Vyřízeno (pošle e-mail o vrácení peněz)" };
   let showDoneW = false;
   function renderW() {
     const active = withdrawals.filter(w => w.status !== "vyrizeno"), done = withdrawals.length - active.length;
@@ -191,16 +191,16 @@ if (!firebaseConfig) {
       <div class="d">E-mail: <a href="mailto:${esc(w.email)}">${esc(w.email)}</a>${w.adresa ? " · " + esc(w.adresa) : ""}${w.datumPrevzeti ? " · převzato " + esc(w.datumPrevzeti) : ""}${w.ucet ? " · účet " + esc(w.ucet) : ""}${w.zbozi ? "<br>Zboží: " + esc(w.zbozi) : ""}</div>
       <div class="acts">
         <select data-wst="${esc(w.id)}" aria-label="Stav odstoupení" style="width:auto">${Object.entries(WST).map(([k, l]) => `<option value="${k}" ${k === w.status ? "selected" : ""}>${l}</option>`).join("")}</select>
-        <button type="button" data-wconfirm="${esc(w.id)}" ${NOTIFY_URL ? "" : "disabled"}>${w.potvrzeno ? "Poslat potvrzení znovu" : "Poslat potvrzení přijetí"}</button>
+        <button type="button" data-wconfirm="${esc(w.id)}" ${NOTIFY_URL ? "" : "disabled"}>${w.potvrzeno ? "Poslat e-mail o přijetí znovu" : "Poslat e-mail o přijetí"}</button>
       </div>
     </div>`).join("");
   }
-  async function confirmW(id) {
-    toast("Posílám potvrzení zákazníkovi…");
+  async function confirmW(id, event) {
+    toast("Posílám e-mail zákazníkovi…");
     try {
       const idToken = await auth.currentUser.getIdToken();
-      const r = await fetch(NOTIFY_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ type: "odstoupeni", id, idToken }) }).then(x => x.json());
-      if (r.ok) { toast("Potvrzení odesláno na " + r.to); await F.updateDoc(F.doc(db, "odstoupeni", id), { status: "potvrzeno", potvrzeno: F.serverTimestamp() }); }
+      const r = await fetch(NOTIFY_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ type: "odstoupeni", id, idToken, event }) }).then(x => x.json());
+      if (r.ok) { toast("E-mail odeslán na " + r.to); await F.updateDoc(F.doc(db, "odstoupeni", id), event === "vyrizeno" ? { status: "vyrizeno", vyrizenoEmail: F.serverTimestamp() } : { status: "potvrzeno", potvrzeno: F.serverTimestamp() }); }
       else toast("Nepodařilo se odeslat: " + r.error);
     } catch (err) { toast("Nepodařilo se odeslat: " + err.message); }
   }
@@ -304,7 +304,13 @@ if (!firebaseConfig) {
       upd(e.target.dataset.oid, { ["zakaznik." + f]: val }).then(ok => ok && toast("Uloženo."));
       return;
     }
-    if (e.target.dataset.wst) F.updateDoc(F.doc(db, "odstoupeni", e.target.dataset.wst), { status: e.target.value }).catch(x => alertMsg(x.message));
+    if (e.target.dataset.wst) {
+      const wid = e.target.dataset.wst, st = e.target.value;
+      F.updateDoc(F.doc(db, "odstoupeni", wid), { status: st }).then(() => {
+        if (NOTIFY_URL && notifyOn && st === "potvrzeno") confirmW(wid);
+        else if (NOTIFY_URL && notifyOn && st === "vyrizeno") confirmW(wid, "vyrizeno");
+      }).catch(x => alertMsg(x.message));
+    }
     const s = e.target.dataset.status, p = e.target.dataset.paid, n = e.target.dataset.note;
     if (s) upd(s, { status: e.target.value }).then(ok => ok && notify(s, e.target.value));
     if (e.target.dataset.track) upd(e.target.dataset.track, { zasilka: e.target.value.trim() });

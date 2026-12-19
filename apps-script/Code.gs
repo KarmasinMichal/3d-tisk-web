@@ -217,6 +217,12 @@ function confirmWithdrawal(req) {
   const d = {}; for (const k in doc.fields) d[k] = val(doc.fields[k]);
   if (!/^\S+@\S+\.\S+$/.test(d.email)) return out({ ok: false, error: "Záznam nemá platný e-mail." });
   const kdy = Utilities.formatDate(new Date(doc.createTime), "Europe/Prague", "d. M. yyyy HH:mm");
+  if (req.event === "vyrizeno") {
+    send({ email: d.email, jmeno: d.jmeno }, `Odstoupení od smlouvy č. ${d.cisloObjednavky} vyřízeno`,
+      `Vaše odstoupení od kupní smlouvy č. ${d.cisloObjednavky} jsme vyřídili.\n\n` +
+      `Peníze Vám v nejbližší době pošleme zpět stejným způsobem, jakým jste platili${d.ucet ? " (na účet " + d.ucet + ")" : ""}. Nejpozději to bude do 14 dnů od odstoupení.\n\nDěkujeme za pochopení.`);
+    return out({ ok: true, to: d.email });
+  }
   send({ email: d.email, jmeno: d.jmeno }, `Potvrzení přijetí odstoupení od smlouvy č. ${d.cisloObjednavky}`,
     `potvrzujeme, že jsme ${kdy} přijali Vaše odstoupení od kupní smlouvy č. ${d.cisloObjednavky}.\n\n` +
     `Zboží nám prosím vraťte nebo odešlete do 14 dnů od odstoupení. Peníze Vám vrátíme do 14 dnů od odstoupení, nejdříve však poté, co nám zboží předáte nebo prokážete jeho odeslání.`);
