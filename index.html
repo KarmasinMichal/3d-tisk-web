@@ -339,7 +339,13 @@ const PRODUCTS = [
   { id: "drzak-sluchatek", nazev: "Držák na sluchátka", cena: 250, kategorie: "Kancelář", tvar: "drzak",    popis: "Na hranu stolu do 4 cm, bez vrtání." },
   { id: "drak",          nazev: "Kloubový drak",       cena: 340, kategorie: "Hračky",    tvar: "figurka",  popis: "Pohyblivý drak 30 cm, tiskne se vcelku." },
   { id: "ozubene-kolo",  nazev: "Náhradní ozubené kolo", cena: 150, kategorie: "Náhradní díly", tvar: "ozubeni", popis: "Podle vzorku nebo výkresu, cena od." },
-  { id: "svicen",        nazev: "Svícen Vlna",          cena: 220, kategorie: "Domov",     tvar: "svicen",   popis: "Na čajovou svíčku, s kovovou miskou." }
+  { id: "svicen",        nazev: "Svícen Vlna",          cena: 220, kategorie: "Domov",     tvar: "svicen",   popis: "Na čajovou svíčku, s kovovou miskou." },
+  { id: "kvetinac",      nazev: "Květináč Fasety",      cena: 260, kategorie: "Domov",     tvar: "vaza",     popis: "Květináč s podmiskou, průměr 12 cm, pro pokojové rostliny." },
+  { id: "stojan-telefon", nazev: "Stojan na telefon",   cena: 180, kategorie: "Kancelář",  tvar: "drzak",    popis: "Nastavitelný úhel, vhodný i pro tablet do 11 palců." },
+  { id: "klicenka",      nazev: "Klíčenka se jménem",   cena: 90,  kategorie: "Dárky",     tvar: "klicenka", popis: "Jméno nebo text podle přání, napište do poznámky. Vícebarevně až 4 barvy." },
+  { id: "cedulka",       nazev: "Jmenovka na dveře",    cena: 190, kategorie: "Dárky",     tvar: "krabicka", popis: "Pokojíček, kancelář nebo schránka, text a barvy podle přání." },
+  { id: "chobotnice",    nazev: "Pohyblivá chobotnice", cena: 140, kategorie: "Hračky",    tvar: "figurka",  popis: "Kloubová figurka vytištěná vcelku, oblíbený antistresový dárek." },
+  { id: "drzak-ovladac", nazev: "Držák na ovladač",     cena: 210, kategorie: "Hračky",    tvar: "drzak",    popis: "Stojánek na herní ovladač, na stůl nebo na zeď." }
 ];
 
 {
@@ -353,6 +359,7 @@ const SHAPES = {
   figurka: '<path d="M60 140 Q80 70 120 80 Q150 60 165 90 L150 95 Q140 80 130 95 Q150 120 140 140 Z" fill="var(--acc)"/><circle cx="150" cy="86" r="3" fill="#141414"/>',
   drzak: '<path d="M70 50 H150 V70 H110 V140 Q110 150 100 150 H80 V135 H95 V70 H70 Z" fill="var(--acc)"/>',
   ozubeni: '<g fill="var(--acc)" transform="translate(110 100)">' + Array.from({length:10},(_,i)=>`<rect x="-7" y="-52" width="14" height="16" rx="2" transform="rotate(${i*36})"/>`).join("") + '<circle r="40"/><circle r="12" fill="var(--soft)"/></g>',
+  klicenka: '<circle cx="80" cy="90" r="14" fill="none" stroke="#888" stroke-width="5"/><rect x="95" y="68" width="85" height="44" rx="10" fill="var(--acc)"/><rect x="108" y="82" width="45" height="6" rx="3" fill="#141414"/><rect x="108" y="94" width="28" height="6" rx="3" fill="var(--soft)"/>',
   svicen: '<ellipse cx="110" cy="130" rx="55" ry="16" fill="var(--acc)"/><path d="M55 130 Q110 90 165 130" fill="var(--acc2)"/><path d="M110 95 Q100 80 110 65 Q120 80 110 95" fill="#ffc400"/>'
 };
 const pic = p => p.foto ? `<img src="${esc(p.foto)}" alt="${esc(p.nazev)}">`
