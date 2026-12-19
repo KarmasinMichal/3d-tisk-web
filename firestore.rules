@@ -53,5 +53,11 @@ service cloud.firestore {
         && request.resource.data.souhlas is bool;
       allow read, update, delete: if isAdmin();
     }
+
+    match /produkty/{id} {
+      // Katalog je veřejný (čte ho obchod), upravovat smí jen admin
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
   }
 }

@@ -18,6 +18,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 input,select,textarea{font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:44px;width:100%}
 .w{max-width:1000px;margin:auto;padding:0 16px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.views{display:flex;gap:8px;margin:0 0 16px}
+.views button{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.views button[aria-pressed="true"]{background:var(--acc);color:#fff;box-shadow:none}
+.prow{background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px;display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center}
+.prow.off{opacity:.55}
+.pth{width:72px;height:72px;border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:12px;color:var(--mut);text-align:center}
+.pth img{width:100%;height:100%;object-fit:cover}
+.pform{background:var(--card);border-radius:14px;padding:16px;margin-bottom:14px;display:grid;gap:10px}
+.pform label{display:grid;gap:4px;font-weight:600;font-size:14px}
+@media(max-width:560px){.prow{grid-template-columns:72px minmax(0,1fr)}.prow .acts{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -87,6 +97,9 @@ a{color:inherit}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#141414;color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;z-index:9;max-width:calc(100% - 32px)}
 </style>
 <section id="app" class="w" hidden>
+  <nav class="views" id="views"><button type="button" data-view="obj" aria-pressed="true">Objednávky</button><button type="button" data-view="prod" aria-pressed="false">Produkty</button></nav>
+  <div id="viewProd" hidden></div>
+  <div id="viewObj">
   <div class="stats">
     <div class="hot"><b id="sNew">0</b><span>nových</span></div>
     <div><b id="sWork">0</b><span>rozpracovaných</span></div>
@@ -98,6 +111,7 @@ a{color:inherit}
   <div class="tabs" id="tabs"></div>
   <input id="search" type="search" placeholder="Hledat jméno, číslo, e-mail…" aria-label="Hledat">
   <div id="list"></div>
+  </div>
 </section>
 
 <div id="toast" role="status" hidden></div>
@@ -146,6 +160,21 @@ if (!firebaseConfig) {
   const auth = A.getAuth(app), db = F.getFirestore(app);
   let withdrawals = [], unsubW = null, editCust = null;
   let schvaleni = [], unsubS = null, editItems = null, draft = [];
+  let products = [], unsubP = null, view = "obj", editP = null, pd = null, confirmDelP = null;
+  const DEFAULT_PRODUCTS = [
+  { id: "vaza-spirala",  nazev: "Váza Spirála",        cena: 390, kategorie: "Domov",     tvar: "vaza",     popis: "Točená váza 20 cm, vodotěsná vložka." },
+  { id: "organizer",     nazev: "Organizér na stůl",   cena: 290, kategorie: "Kancelář",  tvar: "krabicka", popis: "Tři přihrádky na tužky, kartičky a drobnosti." },
+  { id: "drzak-sluchatek", nazev: "Držák na sluchátka", cena: 250, kategorie: "Kancelář", tvar: "drzak",    popis: "Na hranu stolu do 4 cm, bez vrtání." },
+  { id: "drak",          nazev: "Kloubový drak",       cena: 340, kategorie: "Hračky",    tvar: "figurka",  popis: "Pohyblivý drak 30 cm, tiskne se vcelku." },
+  { id: "ozubene-kolo",  nazev: "Náhradní ozubené kolo", cena: 150, kategorie: "Náhradní díly", tvar: "ozubeni", popis: "Podle vzorku nebo výkresu, cena od." },
+  { id: "svicen",        nazev: "Svícen Vlna",          cena: 220, kategorie: "Domov",     tvar: "svicen",   popis: "Na čajovou svíčku, s kovovou miskou." },
+  { id: "kvetinac",      nazev: "Květináč Fasety",      cena: 260, kategorie: "Domov",     tvar: "vaza",     popis: "Květináč s podmiskou, průměr 12 cm, pro pokojové rostliny." },
+  { id: "stojan-telefon", nazev: "Stojan na telefon",   cena: 180, kategorie: "Kancelář",  tvar: "drzak",    popis: "Nastavitelný úhel, vhodný i pro tablet do 11 palců." },
+  { id: "klicenka",      nazev: "Klíčenka se jménem",   cena: 90,  kategorie: "Dárky",     tvar: "klicenka", popis: "Jméno nebo text podle přání, napište do poznámky. Vícebarevně až 4 barvy." },
+  { id: "cedulka",       nazev: "Jmenovka na dveře",    cena: 190, kategorie: "Dárky",     tvar: "krabicka", popis: "Pokojíček, kancelář nebo schránka, text a barvy podle přání." },
+  { id: "chobotnice",    nazev: "Pohyblivá chobotnice", cena: 140, kategorie: "Hračky",    tvar: "figurka",  popis: "Kloubová figurka vytištěná vcelku, oblíbený antistresový dárek." },
+  { id: "drzak-ovladac", nazev: "Držák na ovladač",     cena: 210, kategorie: "Hračky",    tvar: "drzak",    popis: "Stojánek na herní ovladač, na stůl nebo na zeď." }
+];
   let orders = [], filter = "aktivni", q = "", unsub = null, confirmDel = null;
 
   $("loginBtn").onclick = async () => {
@@ -162,6 +191,7 @@ if (!firebaseConfig) {
     if (unsub) { unsub(); unsub = null; }
     if (unsubW) { unsubW(); unsubW = null; }
     if (unsubS) { unsubS(); unsubS = null; }
+    if (unsubP) { unsubP(); unsubP = null; }
     show("app", false); $("logout").hidden = !user; $("who").textContent = user ? user.email : "";
     if (!user) { show("msg", false); show("login", true); return; }
     show("login", false);
@@ -171,6 +201,7 @@ if (!firebaseConfig) {
     const qw = F.query(F.collection(db, "odstoupeni"), F.orderBy("createdAt", "desc"));
     unsubW = F.onSnapshot(qw, snap => { withdrawals = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderW(); }, err => console.warn(err));
     unsubS = F.onSnapshot(F.query(F.collection(db, "schvaleni"), F.orderBy("createdAt", "desc")), snap => { schvaleni = snap.docs.map(d => ({ id: d.id, ...d.data() })); if (orders.length) render(); }, err => console.warn(err));
+    unsubP = F.onSnapshot(F.collection(db, "produkty"), snap => { products = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.poradi || 0) - (b.poradi || 0)); if (view === "prod") renderProd(); }, err => console.warn(err));
     unsub = F.onSnapshot(qy, snap => {
       orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       show("msg", false); show("app", true); render();
@@ -300,6 +331,69 @@ if (!firebaseConfig) {
       toast(r.ok ? "Nabídka odeslána na " + r.to : "Nepodařilo se odeslat: " + r.error);
     } catch (err) { toast("Nepodařilo se odeslat: " + err.message); }
   }
+
+  // ---------- Produkty ----------
+  const SHAPES_LIST = [["vaza", "Váza / květináč"], ["krabicka", "Krabička / organizér"], ["figurka", "Figurka / hračka"], ["drzak", "Držák / stojan"], ["ozubeni", "Ozubené kolo / díl"], ["svicen", "Svícen"], ["klicenka", "Klíčenka / jmenovka"]];
+  function setView(v) {
+    view = v; editP = null; pd = null;
+    document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === v)));
+    $("viewObj").hidden = v !== "obj"; $("viewProd").hidden = v !== "prod";
+    if (v === "prod") renderProd();
+  }
+  function renderProd() {
+    const cats = [...new Set(products.map(p => p.kategorie).filter(Boolean))];
+    const form = pd ? `<div class="pform">
+      <h3>${editP === "new" ? "Nový produkt" : "Upravit produkt"}</h3>
+      <label>Název<input data-pf="nazev" value="${esc(pd.nazev)}" placeholder="např. Svícen Vlna"></label>
+      <div class="two"><label>Cena (Kč)<input data-pf="cena" value="${esc(pd.cena)}" inputmode="decimal" placeholder="250"></label>
+      <label>Kategorie<input data-pf="kategorie" value="${esc(pd.kategorie)}" list="catList" placeholder="např. Domov"><datalist id="catList">${cats.map(c => `<option value="${esc(c)}">`).join("")}</datalist></label></div>
+      <label>Popis<textarea data-pf="popis" rows="3" placeholder="Krátký popis produktu">${esc(pd.popis)}</textarea></label>
+      <label>Fotka<input type="file" id="pFile" accept="image/*"></label>
+      ${pd.foto ? `<div class="pth" style="width:160px;height:120px"><img src="${esc(pd.foto)}" alt="Náhled"></div><button type="button" class="ghost" data-pfotodel="1" style="width:max-content">Odebrat fotku</button>` : `<label>Zástupný obrázek (dokud není fotka)<select data-pf="tvar">${SHAPES_LIST.map(([k, l]) => `<option value="${k}" ${pd.tvar === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>`}
+      <label class="check"><input type="checkbox" data-pf="aktivni" ${pd.aktivni !== false ? "checked" : ""}> Zobrazit v obchodě</label>
+      <div class="acts"><button type="button" data-psave="1">Uložit produkt</button><button type="button" class="ghost" data-pcancel="1">Zrušit</button></div>
+    </div>` : "";
+    const rows = products.map(p => `<div class="prow ${p.aktivni === false ? "off" : ""}">
+      <div class="pth">${p.foto ? `<img src="${esc(p.foto)}" alt="">` : "bez fotky"}</div>
+      <div><b>${esc(p.nazev)}</b><br><span class="d">${kc(p.cena)} · ${esc(p.kategorie)}${p.aktivni === false ? " · skrytý" : ""}</span></div>
+      <div class="acts"><button type="button" class="ghost" data-pedit="${esc(p.id)}">Upravit</button>
+        <button type="button" class="ghost" data-ptoggle="${esc(p.id)}">${p.aktivni === false ? "Zobrazit" : "Skrýt"}</button>
+        <button type="button" class="${confirmDelP === p.id ? "del" : "ghost"}" data-pdel="${esc(p.id)}">${confirmDelP === p.id ? "Opravdu smazat?" : "Smazat"}</button></div></div>`).join("");
+    $("viewProd").innerHTML = `<div class="acts" style="margin-bottom:14px"><button type="button" data-padd="1">+ Přidat produkt</button>${products.length ? "" : `<button type="button" class="ghost" data-pdemo="1">Nahrát ukázkové produkty</button>`}</div>${form}${rows || (pd ? "" : `<p class="empty">Zatím žádné produkty. Obchod zobrazuje ukázkové. Přidejte první produkt, nebo nahrajte ukázkové a upravte je.</p>`)}`;
+  }
+  function pdSync() { document.querySelectorAll("[data-pf]").forEach(el => { pd[el.dataset.pf] = el.type === "checkbox" ? el.checked : el.value; }); }
+  async function resizeImage(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+      const max = 800, k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      let q = .82, out = c.toDataURL("image/jpeg", q);
+      while (out.length > 380000 && q > .4) { q -= .1; out = c.toDataURL("image/jpeg", q); }
+      return out;
+    } finally { URL.revokeObjectURL(url); }
+  }
+  async function saveProduct() {
+    pdSync();
+    const nazev = String(pd.nazev || "").trim(), cena = Number(String(pd.cena).replace(",", ".").replace(/\s/g, ""));
+    if (!nazev) { toast("Vyplňte název."); return; }
+    if (!isFinite(cena) || cena < 0 || String(pd.cena).trim() === "") { toast("Zadejte cenu."); return; }
+    const data = { nazev, cena, kategorie: String(pd.kategorie || "").trim() || "Ostatní", popis: String(pd.popis || "").trim(), foto: pd.foto || "", tvar: pd.tvar || "krabicka", aktivni: pd.aktivni !== false };
+    try {
+      if (editP === "new") await F.addDoc(F.collection(db, "produkty"), { ...data, poradi: Date.now(), createdAt: F.serverTimestamp() });
+      else await F.updateDoc(F.doc(db, "produkty", editP), data);
+      toast("Produkt uložen. V obchodě se projeví po obnovení stránky."); editP = null; pd = null; renderProd();
+    } catch (e) { alertMsg(e.message); }
+  }
+  async function importDemo() {
+    toast("Nahrávám ukázkové produkty…");
+    try {
+      let n = Date.now();
+      for (const p of DEFAULT_PRODUCTS) { const { id, ...rest } = p; await F.addDoc(F.collection(db, "produkty"), { ...rest, foto: "", aktivni: true, poradi: n++, createdAt: F.serverTimestamp() }); }
+      toast("Hotovo, produkty můžete upravovat.");
+    } catch (e) { alertMsg(e.message); }
+  }
   function trackUrl(o) {
     const c = String(o.zasilka || "").replace(/\s/g, ""), d = o.doprava?.nazev || "";
     if (!c) return "";
@@ -326,6 +420,23 @@ if (!firebaseConfig) {
   const alertMsg = t => { const p = document.createElement("p"); p.className = "empty"; p.textContent = "Chyba: " + t; $("list").prepend(p); };
 
   document.addEventListener("click", e => {
+    const vb = e.target.closest("[data-view],[data-padd],[data-pedit],[data-ptoggle],[data-pdel],[data-psave],[data-pcancel],[data-pfotodel],[data-pdemo]");
+    if (vb) {
+      const ds = vb.dataset;
+      if (ds.view) setView(ds.view);
+      else if (ds.padd) { editP = "new"; pd = { nazev: "", cena: "", kategorie: "", popis: "", foto: "", tvar: "krabicka", aktivni: true }; renderProd(); }
+      else if (ds.pedit) { const p = products.find(x => x.id === ds.pedit); if (p) { editP = p.id; pd = { ...p }; renderProd(); window.scrollTo(0, 0); } }
+      else if (ds.ptoggle) { const p = products.find(x => x.id === ds.ptoggle); if (p) F.updateDoc(F.doc(db, "produkty", p.id), { aktivni: p.aktivni === false }).catch(x => alertMsg(x.message)); }
+      else if (ds.pdel) {
+        if (confirmDelP === ds.pdel) { confirmDelP = null; F.deleteDoc(F.doc(db, "produkty", ds.pdel)).catch(x => alertMsg(x.message)); }
+        else { confirmDelP = ds.pdel; renderProd(); setTimeout(() => { if (confirmDelP) { confirmDelP = null; renderProd(); } }, 4000); }
+      }
+      else if (ds.psave) saveProduct();
+      else if (ds.pcancel) { editP = null; pd = null; renderProd(); }
+      else if (ds.pfotodel) { pdSync(); pd.foto = ""; renderProd(); }
+      else if (ds.pdemo) importDemo();
+      return;
+    }
     const d0 = e.target.closest("[data-itedit],[data-itadd],[data-itdel],[data-itsave],[data-offer]");
     if (d0) {
       const ds = d0.dataset;
@@ -346,7 +457,12 @@ if (!firebaseConfig) {
       else { confirmDel = d.dataset.del; render(); setTimeout(() => { if (confirmDel) { confirmDel = null; render(); } }, 4000); }
     }
   });
-  document.addEventListener("change", e => {
+  document.addEventListener("change", async e => {
+    if (e.target.id === "pFile" && e.target.files[0] && pd) {
+      try { pdSync(); pd.foto = await resizeImage(e.target.files[0]); renderProd(); toast("Fotka nahrána, nezapomeňte produkt uložit."); }
+      catch (x) { toast("Fotku se nepodařilo načíst."); }
+      return;
+    }
     if (e.target.dataset.cust) {
       const f = e.target.dataset.cust, val = e.target.value.trim();
       if (f === "email" && !/^\S+@\S+\.\S+$/.test(val)) { toast("Neplatný e-mail, neuloženo."); return; }

@@ -334,7 +334,7 @@ const SHOP = {
    tvar: vaza | krabicka | figurka | drzak | ozubeni | svicen
    foto: nepovinné – cesta k obrázku, např. "foto/vaza.jpg"
    ====================================================== */
-const PRODUCTS = [
+const DEFAULT_PRODUCTS = [
   { id: "vaza-spirala",  nazev: "Váza Spirála",        cena: 390, kategorie: "Domov",     tvar: "vaza",     popis: "Točená váza 20 cm, vodotěsná vložka." },
   { id: "organizer",     nazev: "Organizér na stůl",   cena: 290, kategorie: "Kancelář",  tvar: "krabicka", popis: "Tři přihrádky na tužky, kartičky a drobnosti." },
   { id: "drzak-sluchatek", nazev: "Držák na sluchátka", cena: 250, kategorie: "Kancelář", tvar: "drzak",    popis: "Na hranu stolu do 4 cm, bez vrtání." },
@@ -348,6 +348,7 @@ const PRODUCTS = [
   { id: "chobotnice",    nazev: "Pohyblivá chobotnice", cena: 140, kategorie: "Hračky",    tvar: "figurka",  popis: "Kloubová figurka vytištěná vcelku, oblíbený antistresový dárek." },
   { id: "drzak-ovladac", nazev: "Držák na ovladač",     cena: 210, kategorie: "Hračky",    tvar: "drzak",    popis: "Stojánek na herní ovladač, na stůl nebo na zeď." }
 ];
+let PRODUCTS = [];   // načtou se z databáze (administrace → Produkty); při chybě se použijí ukázkové
 
 {
 const kc = n => n.toLocaleString("cs-CZ") + " Kč";
@@ -610,7 +611,21 @@ $("copy").onclick = async () => {
   catch (x) { $("copy").textContent = "Označte text a zkopírujte ručně"; }
 };
 
-renderChips(); renderGrid(); renderCart();
+$("grid").innerHTML = '<p class="empty">Načítám produkty…</p>';
+(async () => {
+  let list = null;
+  try {
+    const cfg = await import("./firebase-config.js?v=8");
+    const { initializeApp, getApps } = await import(FB + "firebase-app.js");
+    const { getFirestore, collection, getDocs } = await import(FB + "firebase-firestore.js");
+    const app = getApps()[0] || initializeApp(cfg.firebaseConfig);
+    const snap = await Promise.race([getDocs(collection(getFirestore(app), "produkty")), new Promise((_, r) => setTimeout(() => r(new Error("timeout")), 7000))]);
+    const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (all.length) list = all.filter(p => p.aktivni !== false && p.nazev).sort((a, b) => (a.poradi || 0) - (b.poradi || 0));
+  } catch (e) { console.warn("Produkty z databáze nelze načíst:", e); }
+  PRODUCTS = list || DEFAULT_PRODUCTS;
+  renderChips(); renderGrid(); renderCart();
+})();
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
