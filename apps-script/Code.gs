@@ -39,7 +39,8 @@ const TEXTS = {
     (o.doprava === "Osobní odběr" ? "Můžete si ji vyzvednout, domluvíme se na čase." : "Brzy ji odešleme."),
   odeslano: o =>
     `Vaše objednávka č. ${o.cislo} byla odeslána (${o.doprava}).` +
-    (o.zasilka ? `\nČíslo zásilky: ${o.zasilka}` : ""),
+    (o.misto ? `\nVýdejní místo: ${o.misto}` : "") +
+    (o.zasilka ? `\nČíslo zásilky: ${o.zasilka}` + (sledovani(o) ? `\nSledování zásilky: ${sledovani(o)}` : "") : ""),
   zruseno: o =>
     `Vaše objednávka č. ${o.cislo} byla zrušena. Pokud jde o omyl, odpovězte prosím na tento e-mail.`
 };
@@ -94,6 +95,15 @@ function send(o, subject, body, attachments) {
     `Dobrý den${o.jmeno ? " " + o.jmeno : ""},\n\n${body}\n\nS pozdravem\n${SHOP_NAME}\n${SHOP_WEB}`,
     { name: SHOP_NAME, replyTo: DODAVATEL.email, attachments: attachments || [] }
   );
+}
+
+// Odkaz na sledování zásilky podle dopravce
+function sledovani(o) {
+  const c = String(o.zasilka || "").replace(/\s/g, "");
+  if (!c) return "";
+  if (/zásilkovna|zasilkovna|packeta/i.test(o.doprava)) return "https://tracking.packeta.com/cs/?id=" + encodeURIComponent(c);
+  if (/ppl/i.test(o.doprava)) return "https://www.ppl.cz/vyhledat-zasilku?shipmentId=" + encodeURIComponent(c);
+  return "";
 }
 
 function platba(o) {

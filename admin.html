@@ -242,7 +242,7 @@ if (!firebaseConfig) {
           <div><h3>Tisk</h3>Materiál: ${esc(o.material)}<br>Barva: ${esc(o.barva)}${o.odkaz ? `<br>Model: <a href="${esc(o.odkaz)}" target="_blank" rel="noopener">odkaz</a>` : ""}${o.poznamka ? `<br>Poznámka: ${esc(o.poznamka)}` : ""}</div>
         </div>
         <div class="two">
-          <div><h3>Číslo zásilky</h3><input data-track="${esc(o.id)}" value="${esc(o.zasilka)}" placeholder="Vyplňte před stavem Odesláno"></div>
+          <div><h3>Číslo zásilky</h3><input data-track="${esc(o.id)}" value="${esc(o.zasilka)}" placeholder="Vyplňte před stavem Odesláno">${trackUrl(o) ? `<a href="${trackUrl(o)}" target="_blank" rel="noopener" style="font-size:14px">Sledovat zásilku</a>` : ""}</div>
           <div><h3>E-mail zákazníkovi</h3><span class="sent">${o.posledniEmail ? `Naposledy: ${esc((ST[o.posledniEmail.stav] || {}).label || o.posledniEmail.stav)}, ${o.posledniEmail.kdy?.toDate ? o.posledniEmail.kdy.toDate().toLocaleString("cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : ""}` : "Zatím neodeslán"}</span></div>
         </div>
         <div><h3>Moje poznámka (zákazník ji nevidí)</h3><textarea data-note="${esc(o.id)}" rows="2">${esc(o.interni)}</textarea></div>
@@ -254,6 +254,13 @@ if (!firebaseConfig) {
         </div>
       </div>
     </details>`;
+  }
+  function trackUrl(o) {
+    const c = String(o.zasilka || "").replace(/\s/g, ""), d = o.doprava?.nazev || "";
+    if (!c) return "";
+    if (/zásilkovna|zasilkovna/i.test(d)) return "https://tracking.packeta.com/cs/?id=" + encodeURIComponent(c);
+    if (/ppl/i.test(d)) return "https://www.ppl.cz/vyhledat-zasilku?shipmentId=" + encodeURIComponent(c);
+    return "";
   }
   function mailHref(o) {
     const subj = `Objednávka č. ${o.cislo} – ${SHOP_NAME}`;
