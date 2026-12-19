@@ -254,6 +254,7 @@ legend{font-weight:700;padding:0 6px}
           <legend>Vlastní model (nepovinné)</legend>
           <label class="check"><input type="checkbox" id="f_custom"> Chci vytisknout vlastní model</label>
           <label style="margin-top:10px">Odkaz na model (Printables, Thingiverse, cloud)<input id="f_link" name="link" type="url" placeholder="https://"></label>
+          <label class="check" id="rightsRow" style="margin-top:10px" hidden><input type="checkbox" id="f_rights"> <span>Potvrzuji, že jsem autorem modelu, nebo že licence modelu dovoluje jeho komerční tisk (prodej výtisku). Za oprávněnost podkladů odpovídám já. *</span></label>
         </fieldset>
         <label class="full">Poznámka<textarea id="f_note" name="note" placeholder="Rozměry, počet kusů, termín…"></textarea></label>
         <label class="check full"><input type="checkbox" id="f_gdpr" required> <span>Souhlasím s <a href="obchodni-podminky.html" target="_blank">obchodními podmínkami</a> a beru na vědomí <a href="obchodni-podminky.html#osobni-udaje" target="_blank">zpracování osobních údajů</a> *</span></label>
@@ -541,6 +542,8 @@ function showMailHint(r) {
 $("f_email").addEventListener("blur", async () => { if ($("f_email").value.trim()) showMailHint(await checkEmail($("f_email").value)); });
 $("f_email").addEventListener("input", () => showMailHint({ ok: true }));
 
+const RIGHTS_MARK = "✔ Zákazník potvrdil oprávnění k tisku modelu (je autor / licence dovoluje komerční tisk).";
+$("f_custom").addEventListener("change", () => { $("rightsRow").hidden = !$("f_custom").checked; });
 $("form").addEventListener("submit", async e => {
   e.preventDefault();
   const v = id => $(id).value.trim();
@@ -549,6 +552,7 @@ $("form").addEventListener("submit", async e => {
   if (!v("f_name")) err = "Vyplňte jméno.";
   else if (!/^\S+@\S+\.\S+$/.test(v("f_email"))) err = "Zadejte platný e-mail.";
   else if (!ids.length && !$("f_custom").checked && !v("f_note")) err = "Přidejte produkt do košíku nebo popište vlastní model.";
+  else if ($("f_custom").checked && !$("f_rights").checked) err = "U vlastního modelu potvrďte, že jste autor nebo že licence dovoluje komerční tisk.";
   else if (ship().packeta && SHOP.packetaApiKey && !pkPoint) err = "Vyberte výdejní místo Zásilkovny.";
   else if (!$("f_gdpr").checked) err = "Potvrďte souhlas s obchodními podmínkami.";
   if (!err) {
@@ -568,7 +572,7 @@ $("form").addEventListener("submit", async e => {
     zakaznik: { jmeno: v("f_name"), email: v("f_email"), telefon: v("f_phone"), adresa: v("f_addr") },
     polozky: items, doprava: { nazev: s.name, cena: s.price, ...(s.packeta && pkPoint ? { misto: pkPoint } : {}) }, celkem: total,
     material: v("f_mat") + (v("f_type") ? " – " + v("f_type") : ""), barva: v("f_col"),
-    vlastniModel: $("f_custom").checked, odkaz: v("f_link"), poznamka: v("f_note")
+    vlastniModel: $("f_custom").checked, odkaz: v("f_link"), poznamka: ($("f_custom").checked ? RIGHTS_MARK + (v("f_note") ? "\n" : "") : "") + v("f_note")
   };
   const lines = items.map(i => `- ${i.nazev} × ${i.ks} = ${kc(i.cena * i.ks)}`);
   const txt = [
