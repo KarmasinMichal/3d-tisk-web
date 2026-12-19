@@ -246,6 +246,7 @@ legend{font-weight:700;padding:0 6px}
         <label>Barva
           <select id="f_col" name="col"></select>
         </label>
+        <p class="full" style="font-size:.85rem;color:#666;margin:-4px 0 6px">Tiskneme až čtyřbarevně v jednom tisku (PLA, PETG). Pro víc barev vyberte „Vícebarevně“ a napište barvy do poznámky.</p>
         <fieldset class="full">
           <legend>Vlastní model (nepovinné)</legend>
           <label class="check"><input type="checkbox" id="f_custom"> Chci vytisknout vlastní model</label>
@@ -297,8 +298,8 @@ const SHOP = {
   seller: "Ing. Michal Karmasín",          // prodávající (podnikatel)
   ico: "IČO: 02017784",
   address: "Vlkov 99, 594 53 Vlkov",
-  materials: ["PLA", "PETG", "TPU (pružný)", "Dle doporučení"],
-  colors: ["Černá", "Bílá", "Šedá", "Oranžová", "Červená", "Modrá", "Zelená", "Jiná (do poznámky)"],
+  materials: ["PLA", "PETG", "TPU (pružný, jen jednobarevně)", "Dle doporučení"],
+  colors: ["Černá", "Bílá", "Šedá", "Červená", "Oranžová", "Žlutá", "Zelená", "Modrá", "Růžová", "Fialová", "Hnědá", "Vícebarevně – až 4 barvy (napište do poznámky které)", "Jiná (do poznámky)"],
   packetaApiKey: "07258b8732ed266d",   // API klíč Zásilkovny (veřejný, jen pro mapu poboček)
   shipping: [
     { name: "Osobní odběr", price: 0 },
