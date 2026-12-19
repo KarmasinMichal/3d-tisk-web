@@ -243,10 +243,13 @@ legend{font-weight:700;padding:0 6px}
         <label>Materiál
           <select id="f_mat" name="mat"></select>
         </label>
+        <label id="typeLabel">Druh filamentu
+          <select id="f_type" name="type"></select>
+        </label>
         <label>Barva
           <select id="f_col" name="col"></select>
         </label>
-        <p class="full" style="font-size:.85rem;color:#666;margin:-4px 0 6px">Tiskneme až čtyřbarevně v jednom tisku (PLA, PETG). Pro víc barev vyberte „Vícebarevně“ a napište barvy do poznámky.</p>
+        <p class="full" style="font-size:.85rem;color:#666;margin:-4px 0 6px">Tiskneme z PLA a PETG, až čtyřbarevně v jednom tisku. Pro víc barev vyberte „Vícebarevně“ a napište barvy do poznámky.</p>
         <fieldset class="full">
           <legend>Vlastní model (nepovinné)</legend>
           <label class="check"><input type="checkbox" id="f_custom"> Chci vytisknout vlastní model</label>
@@ -298,7 +301,11 @@ const SHOP = {
   seller: "Ing. Michal Karmasín",          // prodávající (podnikatel)
   ico: "IČO: 02017784",
   address: "Vlkov 99, 594 53 Vlkov",
-  materials: ["PLA", "PETG", "TPU (pružný, jen jednobarevně)", "Dle doporučení"],
+  materials: ["PLA", "PETG", "Dle doporučení"],
+  types: {                                              // druhy filamentu podle materiálu
+    "PLA": ["Klasický (basic)", "Matte", "Silk (hedvábný lesk)", "Sparkle (třpytivý)", "Marble (mramor)", "Glow (svítí ve tmě)"],
+    "PETG": ["Klasický", "Průhledný"]
+  },
   colors: ["Černá", "Bílá", "Šedá", "Červená", "Oranžová", "Žlutá", "Zelená", "Modrá", "Růžová", "Fialová", "Hnědá", "Vícebarevně – až 4 barvy (napište do poznámky které)", "Jiná (do poznámky)"],
   packetaApiKey: "07258b8732ed266d",   // API klíč Zásilkovny (veřejný, jen pro mapu poboček)
   shipping: [
@@ -408,6 +415,11 @@ if (!document.documentElement.classList.contains("locked")) window.goRoute();
 
 const opts = (id, arr) => $(id).innerHTML = arr.map(x => `<option>${esc(x)}</option>`).join("");
 opts("f_mat", SHOP.materials); opts("f_col", SHOP.colors);
+function typeUI() {
+  const t = SHOP.types[$("f_mat").value] || [];
+  $("typeLabel").hidden = !t.length; opts("f_type", t);
+}
+$("f_mat").addEventListener("change", typeUI); typeUI();
 opts("f_ship", SHOP.shipping.map(s => s.name + (s.price ? " (" + kc(s.price) + ")" : "")));
 let pkPoint = null;
 function shipUI() {
@@ -530,7 +542,7 @@ $("form").addEventListener("submit", async e => {
     cislo, status: "nova",
     zakaznik: { jmeno: v("f_name"), email: v("f_email"), telefon: v("f_phone"), adresa: v("f_addr") },
     polozky: items, doprava: { nazev: s.name, cena: s.price, ...(s.packeta && pkPoint ? { misto: pkPoint } : {}) }, celkem: total,
-    material: v("f_mat"), barva: v("f_col"),
+    material: v("f_mat") + (v("f_type") ? " – " + v("f_type") : ""), barva: v("f_col"),
     vlastniModel: $("f_custom").checked, odkaz: v("f_link"), poznamka: v("f_note")
   };
   const lines = items.map(i => `- ${i.nazev} × ${i.ks} = ${kc(i.cena * i.ks)}`);
