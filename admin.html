@@ -80,6 +80,10 @@ a{color:inherit}
 .notify{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:15px}
 .notify small{color:var(--mut)}
 .sent{font-size:13px;color:var(--mut)}
+#wd{margin-bottom:18px}
+#wd h2{font-size:20px;margin:0 0 10px}
+.wd{background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:10px;border-left:6px solid #c62828;display:grid;gap:8px}
+.wd.done{border-left-color:#1a8f3c}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#141414;color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;z-index:9;max-width:calc(100% - 32px)}
 </style>
 <section id="app" class="w" hidden>
@@ -88,6 +92,7 @@ a{color:inherit}
     <div><b id="sWork">0</b><span>rozpracovaných</span></div>
     <div><b id="sMonth">0 Kč</b><span>tento měsíc</span></div>
   </div>
+  <section id="wd" hidden><h2>Odstoupení od smlouvy</h2><div id="wdList"></div></section>
   <div class="notify"><label class="check"><input type="checkbox" id="notifyOn"> Při změně stavu poslat zákazníkovi e-mail</label><small id="notifyNote"></small></div>
   <div class="tabs" id="tabs"></div>
   <input id="search" type="search" placeholder="Hledat jméno, číslo, e-mail…" aria-label="Hledat">
@@ -136,6 +141,7 @@ if (!firebaseConfig) {
   const F = await import(FB + "firebase-firestore.js");
   const app = initializeApp(firebaseConfig);
   const auth = A.getAuth(app), db = F.getFirestore(app);
+  let withdrawals = [], unsubW = null;
   let orders = [], filter = "aktivni", q = "", unsub = null, confirmDel = null;
 
   $("loginBtn").onclick = async () => {
@@ -150,12 +156,15 @@ if (!firebaseConfig) {
 
   A.onAuthStateChanged(auth, user => {
     if (unsub) { unsub(); unsub = null; }
+    if (unsubW) { unsubW(); unsubW = null; }
     show("app", false); $("logout").hidden = !user; $("who").textContent = user ? user.email : "";
     if (!user) { show("msg", false); show("login", true); return; }
     show("login", false);
     if (!ADMIN_EMAILS.includes(user.email)) { msg("Tento účet nemá přístup", "Odhlaste se a přihlaste správným Google účtem."); return; }
     msg("Načítám objednávky…");
     const qy = F.query(F.collection(db, "orders"), F.orderBy("createdAt", "desc"));
+    const qw = F.query(F.collection(db, "odstoupeni"), F.orderBy("createdAt", "desc"));
+    unsubW = F.onSnapshot(qw, snap => { withdrawals = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderW(); }, err => console.warn(err));
     unsub = F.onSnapshot(qy, snap => {
       orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       show("msg", false); show("app", true); render();
@@ -164,9 +173,32 @@ if (!firebaseConfig) {
 
   const date = o => o.createdAt?.toDate ? o.createdAt.toDate().toLocaleString("cs-CZ", { day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "právě teď";
 
+  const WST = { nove: "Nové", potvrzeno: "Potvrzeno zákazníkovi", vyrizeno: "Vyřízeno (peníze vráceny)" };
+  function renderW() {
+    $("wd").hidden = !withdrawals.length;
+    $("wdList").innerHTML = withdrawals.map(w => `<div class="wd ${w.status === "vyrizeno" ? "done" : ""}">
+      <div><b>${esc(w.jmeno)}</b> · objednávka č. ${esc(w.cisloObjednavky)} · <span class="d">${date(w)}</span></div>
+      <div class="d">E-mail: <a href="mailto:${esc(w.email)}">${esc(w.email)}</a>${w.adresa ? " · " + esc(w.adresa) : ""}${w.datumPrevzeti ? " · převzato " + esc(w.datumPrevzeti) : ""}${w.ucet ? " · účet " + esc(w.ucet) : ""}${w.zbozi ? "<br>Zboží: " + esc(w.zbozi) : ""}</div>
+      <div class="acts">
+        <select data-wst="${esc(w.id)}" aria-label="Stav odstoupení" style="width:auto">${Object.entries(WST).map(([k, l]) => `<option value="${k}" ${k === w.status ? "selected" : ""}>${l}</option>`).join("")}</select>
+        <button type="button" data-wconfirm="${esc(w.id)}" ${NOTIFY_URL ? "" : "disabled"}>${w.potvrzeno ? "Poslat potvrzení znovu" : "Poslat potvrzení přijetí"}</button>
+      </div>
+    </div>`).join("");
+  }
+  async function confirmW(id) {
+    toast("Posílám potvrzení zákazníkovi…");
+    try {
+      const idToken = await auth.currentUser.getIdToken();
+      const r = await fetch(NOTIFY_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ type: "odstoupeni", id, idToken }) }).then(x => x.json());
+      if (r.ok) { toast("Potvrzení odesláno na " + r.to); await F.updateDoc(F.doc(db, "odstoupeni", id), { status: "potvrzeno", potvrzeno: F.serverTimestamp() }); }
+      else toast("Nepodařilo se odeslat: " + r.error);
+    } catch (err) { toast("Nepodařilo se odeslat: " + err.message); }
+  }
+
   function render() {
     const nNew = orders.filter(o => o.status === "nova").length;
-    document.title = (nNew ? `(${nNew}) ` : "") + "Objednávky – administrace";
+    const nW = withdrawals.filter(w => w.status === "nove").length;
+    document.title = (nNew + nW ? `(${nNew + nW}) ` : "") + "Objednávky – administrace";
     $("sNew").textContent = nNew;
     $("sWork").textContent = orders.filter(o => o.status === "tiskne" || o.status === "hotovo").length;
     const now = new Date();
@@ -232,6 +264,7 @@ if (!firebaseConfig) {
 
   document.addEventListener("click", e => {
     const t = e.target.closest("[data-tab]"); if (t) { filter = t.dataset.tab; render(); return; }
+    const wc = e.target.closest("[data-wconfirm]"); if (wc) { confirmW(wc.dataset.wconfirm); return; }
     const d = e.target.closest("[data-del]");
     if (d) {
       if (confirmDel === d.dataset.del) { confirmDel = null; F.deleteDoc(F.doc(db, "orders", d.dataset.del)).catch(x => alertMsg(x.message)); }
@@ -239,6 +272,7 @@ if (!firebaseConfig) {
     }
   });
   document.addEventListener("change", e => {
+    if (e.target.dataset.wst) F.updateDoc(F.doc(db, "odstoupeni", e.target.dataset.wst), { status: e.target.value }).catch(x => alertMsg(x.message));
     const s = e.target.dataset.status, p = e.target.dataset.paid, n = e.target.dataset.note;
     if (s) upd(s, { status: e.target.value }).then(ok => ok && notify(s, e.target.value));
     if (e.target.dataset.track) upd(e.target.dataset.track, { zasilka: e.target.value.trim() });

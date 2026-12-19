@@ -27,5 +27,21 @@ service cloud.firestore {
       // Číst, měnit stav a mazat smí jen admin
       allow read, update, delete: if isAdmin();
     }
+
+    match /odstoupeni/{id} {
+      // Zákazník smí odstoupení jen odeslat
+      allow create: if request.resource.data.keys().hasOnly([
+            'cisloObjednavky','jmeno','email','adresa','datumPrevzeti','ucet','zbozi','status','createdAt'])
+        && request.resource.data.status == 'nove'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.cisloObjednavky is string && request.resource.data.cisloObjednavky.size() > 0 && request.resource.data.cisloObjednavky.size() < 50
+        && request.resource.data.jmeno is string && request.resource.data.jmeno.size() > 0 && request.resource.data.jmeno.size() <= 200
+        && request.resource.data.email is string && request.resource.data.email.size() < 200
+        && request.resource.data.adresa is string && request.resource.data.adresa.size() < 500
+        && request.resource.data.datumPrevzeti is string && request.resource.data.datumPrevzeti.size() < 20
+        && request.resource.data.ucet is string && request.resource.data.ucet.size() < 60
+        && request.resource.data.zbozi is string && request.resource.data.zbozi.size() < 2000;
+      allow read, update, delete: if isAdmin();
+    }
   }
 }

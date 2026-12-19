@@ -100,7 +100,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
     <button type="submit">Odstoupit od smlouvy</button>
   </form>
   <div id="w_done" hidden>
-    <p><b>Odstoupení je připravené k odeslání.</b> Otevře se vám e-mail, stačí ho odeslat. Pokud se neotevřel, zkopírujte text a pošlete ho na michalek.lucinka.charlie@gmail.com. Lhůta je dodržena dnem odeslání.</p>
+    <p id="w_msg"></p>
     <pre id="w_out"></pre>
     <button type="button" id="w_copy">Kopírovat text</button>
     <a class="btn" id="w_mail" href="#">Otevřít e-mail</a>
@@ -135,10 +135,21 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 <p class="muted">Kontakt pro jakékoli dotazy: michalek.lucinka.charlie@gmail.com</p>
 </main>
 
-<script>
-{
+<script type="module">
+const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 const $ = id => document.getElementById(id);
-$("wf").addEventListener("submit", e => {
+const SHOP_EMAIL = "michalek.lucinka.charlie@gmail.com";
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
+async function save(data) {
+  const cfg = await import("./firebase-config.js?v=5");
+  const { initializeApp, getApps } = await import(FB + "firebase-app.js");
+  const { getFirestore, collection, addDoc, serverTimestamp } = await import(FB + "firebase-firestore.js");
+  const app = getApps()[0] || initializeApp(cfg.firebaseConfig);
+  const ref = await addDoc(collection(getFirestore(app), "odstoupeni"), { ...data, status: "nove", createdAt: serverTimestamp() });
+  return ref.id;
+}
+
+$("wf").addEventListener("submit", async e => {
   e.preventDefault();
   const v = id => $(id).value.trim();
   let err = "";
@@ -147,29 +158,41 @@ $("wf").addEventListener("submit", e => {
   else if (!/^\S+@\S+\.\S+$/.test(v("w_email"))) err = "Zadejte platný e-mail.";
   $("w_err").textContent = err;
   if (err) return;
-  const d = v("w_date") ? new Date(v("w_date") + "T12:00").toLocaleDateString("cs-CZ") : "-";
+  const d = v("w_date") ? new Date(v("w_date") + "T12:00").toLocaleDateString("cs-CZ") : "";
+  const now = new Date();
   const txt = [
     "Oznámení o odstoupení od kupní smlouvy", "",
     "Adresát: Ing. Michal Karmasín, IČO 02017784, Vlkov 99, 594 53 Vlkov",
     "", `Oznamuji, že tímto odstupuji od kupní smlouvy č. ${v("w_order")}.`,
     v("w_items") ? `Zboží: ${v("w_items")}` : "",
-    `Datum převzetí: ${d}`, "",
+    `Datum převzetí: ${d || "-"}`, "",
     `Jméno a příjmení: ${v("w_name")}`, `E-mail: ${v("w_email")}`, `Adresa: ${v("w_addr") || "-"}`,
     `Číslo účtu pro vrácení peněz: ${v("w_acc") || "-"}`, "",
-    `Datum: ${new Date().toLocaleDateString("cs-CZ")}`
+    `Odesláno: ${now.toLocaleString("cs-CZ")}`
   ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n");
   $("w_out").textContent = txt;
-  const href = "mailto:michalek.lucinka.charlie@gmail.com?subject=" + encodeURIComponent("Odstoupení od smlouvy č. " + v("w_order")) + "&body=" + encodeURIComponent(txt);
-  $("w_mail").href = href;
+  $("w_mail").href = "mailto:" + SHOP_EMAIL + "?subject=" + encodeURIComponent("Odstoupení od smlouvy č. " + v("w_order")) + "&body=" + encodeURIComponent(txt);
+
+  const btn = e.target.querySelector("button[type=submit]");
+  btn.disabled = true; btn.textContent = "Odesílám…";
+  const ok = await withTimeout(save({
+    cisloObjednavky: v("w_order"), jmeno: v("w_name"), email: v("w_email"), adresa: v("w_addr"),
+    datumPrevzeti: d, ucet: v("w_acc"), zbozi: v("w_items")
+  }), 12000).then(() => true, x => { console.warn(x); return false; });
+  btn.disabled = false; btn.textContent = "Odstoupit od smlouvy";
+
+  $("w_msg").innerHTML = ok
+    ? `<b>Odstoupení bylo odesláno ${now.toLocaleString("cs-CZ")}.</b> Potvrzení o přijetí vám pošleme e-mailem. Níže je kopie pro vaši potřebu.`
+    : `<b>Odstoupení se nepodařilo odeslat automaticky.</b> Pošlete ho prosím e-mailem tlačítkem níže, nebo text zkopírujte a pošlete na ${SHOP_EMAIL}. Lhůta je dodržena dnem odeslání.`;
+  $("w_mail").hidden = ok;
   $("w_done").hidden = false;
+  if (ok) e.target.reset();
   $("w_done").scrollIntoView({ block: "nearest" });
-  try { location.href = href; } catch (x) {}
 });
 $("w_copy").onclick = async () => {
   try { await navigator.clipboard.writeText($("w_out").textContent); $("w_copy").textContent = "Zkopírováno ✓"; }
   catch (x) { $("w_copy").textContent = "Označte text a zkopírujte ručně"; }
 };
-}
 </script>
 </body>
 </html>

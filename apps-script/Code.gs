@@ -32,6 +32,7 @@ const SUBJECTS = {
 function doPost(e) {
   try {
     const req = JSON.parse(e.postData.contents);
+    if (req.type === "odstoupeni") return confirmWithdrawal(req);
     if (!req.orderId || !req.idToken || !/^[A-Za-z0-9]+$/.test(req.orderId)) return out({ ok: false, error: "Chybí údaje." });
 
     const res = UrlFetchApp.fetch(
@@ -55,6 +56,29 @@ function doPost(e) {
   } catch (err) {
     return out({ ok: false, error: String(err) });
   }
+}
+
+// Potvrzení přijetí odstoupení od smlouvy (§ 1830 OZ)
+function confirmWithdrawal(req) {
+  if (!req.id || !req.idToken || !/^[A-Za-z0-9]+$/.test(req.id)) return out({ ok: false, error: "Chybí údaje." });
+  const res = UrlFetchApp.fetch(
+    `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/odstoupeni/${req.id}`,
+    { headers: { Authorization: "Bearer " + req.idToken }, muteHttpExceptions: true }
+  );
+  if (res.getResponseCode() !== 200) return out({ ok: false, error: "Nemáte oprávnění nebo záznam neexistuje." });
+  const doc = JSON.parse(res.getContentText());
+  const d = {}; for (const k in doc.fields) d[k] = val(doc.fields[k]);
+  if (!/^\S+@\S+\.\S+$/.test(d.email)) return out({ ok: false, error: "Záznam nemá platný e-mail." });
+  const kdy = Utilities.formatDate(new Date(doc.createTime), "Europe/Prague", "d. M. yyyy HH:mm");
+  GmailApp.sendEmail(
+    d.email,
+    `Potvrzení přijetí odstoupení od smlouvy č. ${d.cisloObjednavky} – ${SHOP_NAME}`,
+    `Dobrý den${d.jmeno ? " " + d.jmeno : ""},\n\npotvrzujeme, že jsme ${kdy} přijali Vaše odstoupení od kupní smlouvy č. ${d.cisloObjednavky}.\n\n` +
+    `Zboží nám prosím vraťte nebo odešlete do 14 dnů od odstoupení. Peníze Vám vrátíme do 14 dnů od odstoupení, nejdříve však poté, co nám zboží předáte nebo prokážete jeho odeslání.\n\n` +
+    `S pozdravem\n${SHOP_NAME}\n${SHOP_WEB}`,
+    { name: SHOP_NAME }
+  );
+  return out({ ok: true, to: d.email });
 }
 
 function souhrn(o) {
