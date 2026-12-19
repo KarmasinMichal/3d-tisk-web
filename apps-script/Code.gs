@@ -19,7 +19,7 @@ const DODAVATEL = {
   rejstrik: "Fyzická osoba zapsaná v živnostenském rejstříku, MěÚ Velké Meziříčí",
   email: "michalek.lucinka.charlie@gmail.com",
   telefon: "+420 777 022 657",
-  ucet: "",            // číslo účtu, např. "123456789/0800"
+  ucet: "123-3680530227/0100",
   splatnostDni: 14
 };
 
