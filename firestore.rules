@@ -43,5 +43,15 @@ service cloud.firestore {
         && request.resource.data.zbozi is string && request.resource.data.zbozi.size() < 2000;
       allow read, update, delete: if isAdmin();
     }
+
+    match /schvaleni/{id} {
+      // Zákazník smí jen odeslat souhlas / nesouhlas s nabídkou ceny
+      allow create: if request.resource.data.keys().hasOnly(['cislo','token','souhlas','createdAt'])
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.cislo is string && request.resource.data.cislo.size() < 40
+        && request.resource.data.token is string && request.resource.data.token.size() < 80
+        && request.resource.data.souhlas is bool;
+      allow read, update, delete: if isAdmin();
+    }
   }
 }

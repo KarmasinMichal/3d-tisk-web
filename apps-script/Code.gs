@@ -70,6 +70,17 @@ function doPost(e) {
       return out({ ok: true, to: o.email, status: "zaplaceno" });
     }
 
+    // Nabídka ceny k odsouhlasení
+    if (req.event === "nabidka") {
+      if (!o.nabidka || !/^[A-Za-z0-9]{10,64}$/.test(o.nabidka.token || "")) return out({ ok: false, error: "Nabídka není vytvořena." });
+      const link = SHOP_WEB + "souhlas.html?c=" + encodeURIComponent(o.cislo) + "&t=" + o.nabidka.token;
+      send(o, `Nabídka ceny k objednávce č. ${o.cislo}`,
+        `připravili jsme pro Vás cenovou nabídku k objednávce č. ${o.cislo}:\n\n${souhrn(o)}\n\n` +
+        `Pokud s cenou souhlasíte, potvrďte to prosím na této stránce:\n${link}\n\n` +
+        `Do Vašeho souhlasu objednávku nezačneme vyrábět. S dotazy se na nás můžete obrátit odpovědí na tento e-mail.`);
+      return out({ ok: true, to: o.email, status: "nabidka" });
+    }
+
     const text = TEXTS[o.status];
     if (!text) return out({ ok: false, error: "Neznámý stav." });
 
@@ -261,7 +272,7 @@ function parse(f) {
   return {
     cislo: d.cislo, status: d.status, jmeno: z.jmeno, email: z.email, telefon: z.telefon || "", adresa: z.adresa || "",
     polozky: d.polozky || [], doprava: (d.doprava && d.doprava.nazev) || "", dopravaCena: (d.doprava && d.doprava.cena) || 0, misto: (d.doprava && d.doprava.misto) ? `${d.doprava.misto.nazev}, ${d.doprava.misto.adresa}` : "",
-    celkem: d.celkem, zasilka: d.zasilka || "", zaplaceno: d.zaplaceno === true, faktura: d.faktura || null
+    celkem: d.celkem, zasilka: d.zasilka || "", zaplaceno: d.zaplaceno === true, faktura: d.faktura || null, nabidka: d.nabidka || null
   };
 }
 function out(obj) {

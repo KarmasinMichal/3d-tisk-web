@@ -145,6 +145,7 @@ if (!firebaseConfig) {
   const app = initializeApp(firebaseConfig);
   const auth = A.getAuth(app), db = F.getFirestore(app);
   let withdrawals = [], unsubW = null, editCust = null;
+  let schvaleni = [], unsubS = null, editItems = null, draft = [];
   let orders = [], filter = "aktivni", q = "", unsub = null, confirmDel = null;
 
   $("loginBtn").onclick = async () => {
@@ -160,6 +161,7 @@ if (!firebaseConfig) {
   A.onAuthStateChanged(auth, user => {
     if (unsub) { unsub(); unsub = null; }
     if (unsubW) { unsubW(); unsubW = null; }
+    if (unsubS) { unsubS(); unsubS = null; }
     show("app", false); $("logout").hidden = !user; $("who").textContent = user ? user.email : "";
     if (!user) { show("msg", false); show("login", true); return; }
     show("login", false);
@@ -168,6 +170,7 @@ if (!firebaseConfig) {
     const qy = F.query(F.collection(db, "orders"), F.orderBy("createdAt", "desc"));
     const qw = F.query(F.collection(db, "odstoupeni"), F.orderBy("createdAt", "desc"));
     unsubW = F.onSnapshot(qw, snap => { withdrawals = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderW(); }, err => console.warn(err));
+    unsubS = F.onSnapshot(F.query(F.collection(db, "schvaleni"), F.orderBy("createdAt", "desc")), snap => { schvaleni = snap.docs.map(d => ({ id: d.id, ...d.data() })); if (orders.length) render(); }, err => console.warn(err));
     unsub = F.onSnapshot(qy, snap => {
       orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       show("msg", false); show("app", true); render();
@@ -226,6 +229,14 @@ if (!firebaseConfig) {
   function card(o, isOpen) {
     const s = ST[o.status] || ST.nova, z = o.zakaznik || {};
     const items = (o.polozky || []).map(i => `<div><span>${esc(i.nazev)} × ${esc(i.ks)}</span><b>${kc(i.cena * i.ks)}</b></div>`).join("") || `<div><span>Bez produktů z katalogu</span></div>`;
+    const dr = editItems === o.id;
+    const editRows = dr ? draft.map((i, k) => `<div class="itrow" style="display:grid;grid-template-columns:1fr 90px 60px 36px;gap:6px;margin:4px 0">
+        <input data-itf="nazev" data-k="${k}" value="${esc(i.nazev)}" placeholder="Název položky" aria-label="Název">
+        <input data-itf="cena" data-k="${k}" value="${esc(i.cena)}" inputmode="decimal" placeholder="Cena" aria-label="Cena za kus">
+        <input data-itf="ks" data-k="${k}" value="${esc(i.ks)}" inputmode="numeric" placeholder="Ks" aria-label="Počet kusů">
+        <button type="button" class="ghost" data-itdel="${k}" aria-label="Odebrat řádek" style="min-height:40px;padding:0">✕</button></div>`).join("") : "";
+    const na = (schvaleni.filter(x => x.cislo === o.cislo && o.nabidka?.token && x.token === o.nabidka.token)[0]) || null;
+    const nabidka = o.nabidka ? (na ? (na.souhlas ? `<span class="paid">✔ Zákazník souhlasil s nabídkou ${kc(o.nabidka.celkem)}</span>` : `<b style="color:#b42318">✖ Zákazník s nabídkou ${kc(o.nabidka.celkem)} nesouhlasí</b>`) : `Nabídka ${kc(o.nabidka.celkem)} odeslána, čeká na odpověď`) + (Number(o.nabidka.celkem) !== Number(o.celkem) ? `<br><small>⚠ Cena se od nabídky změnila (nyní ${kc(o.celkem)})</small>` : "") : "Zatím žádná nabídka";
     return `<details class="ord" data-id="${esc(o.id)}" style="--st:${s.color}" ${isOpen ? "open" : ""}>
       <summary>
         <span class="n">${esc(z.jmeno)} <span class="d">č. ${esc(o.cislo)}</span></span><span class="t">${kc(o.celkem)}</span>
@@ -236,7 +247,7 @@ if (!firebaseConfig) {
           <div><h3>Stav</h3><select data-status="${esc(o.id)}" aria-label="Stav objednávky">${Object.entries(ST).map(([k, x]) => `<option value="${k}" ${k === o.status ? "selected" : ""}>${x.label}</option>`).join("")}</select></div>
           <div><h3>Platba</h3><label class="check"><input type="checkbox" data-paid="${esc(o.id)}" ${o.zaplaceno ? "checked" : ""}> Zaplaceno</label></div>
         </div>
-        <div class="items"><h3>Položky</h3>${items}<div><span>Doprava: ${esc(o.doprava?.nazev)}${o.doprava?.misto ? `<br><small>Výdejní místo: ${esc(o.doprava.misto.nazev)}, ${esc(o.doprava.misto.adresa)} (ID ${esc(o.doprava.misto.id)})</small>` : ""}</span><b>${kc(o.doprava?.cena)}</b></div><div><span>Celkem</span><b>${kc(o.celkem)}</b></div></div>
+        <div class="items"><h3>Položky <button type="button" class="ghost" data-itedit="${esc(o.id)}" style="min-height:30px;padding:0 10px;font-size:13px;margin-left:6px">${dr ? "Zrušit" : "Upravit"}</button></h3>${dr ? `${editRows}<div class="acts" style="margin:6px 0"><button type="button" class="ghost" data-itadd="1">+ Přidat řádek (např. licence)</button><button type="button" data-itsave="${esc(o.id)}">Uložit položky</button></div><small>Celková cena se přepočítá včetně dopravy a propíše se na fakturu.</small>` : items}<div><span>Doprava: ${esc(o.doprava?.nazev)}${o.doprava?.misto ? `<br><small>Výdejní místo: ${esc(o.doprava.misto.nazev)}, ${esc(o.doprava.misto.adresa)} (ID ${esc(o.doprava.misto.id)})</small>` : ""}</span><b>${kc(o.doprava?.cena)}</b></div><div><span>Celkem</span><b>${kc(o.celkem)}</b></div></div>
         <div class="two">
           <div><h3>Zákazník <button type="button" class="ghost" data-editc="${esc(o.id)}" style="min-height:30px;padding:0 10px;font-size:13px;margin-left:6px">${editCust === o.id ? "Hotovo" : "Upravit"}</button></h3>${editCust === o.id ? `
             <div style="display:grid;gap:6px">
@@ -251,6 +262,7 @@ if (!firebaseConfig) {
           <div><h3>Číslo zásilky</h3><input data-track="${esc(o.id)}" value="${esc(o.zasilka)}" placeholder="Vyplňte před stavem Odesláno">${trackUrl(o) ? `<a href="${trackUrl(o)}" target="_blank" rel="noopener" style="font-size:14px">Sledovat zásilku</a>` : ""}</div>
           <div><h3>E-mail zákazníkovi</h3><span class="sent">${o.posledniEmail ? `Naposledy: ${esc((ST[o.posledniEmail.stav] || {}).label || o.posledniEmail.stav)}, ${o.posledniEmail.kdy?.toDate ? o.posledniEmail.kdy.toDate().toLocaleString("cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : ""}` : "Zatím neodeslán"}</span></div>
         </div>
+        <div><h3>Nabídka ceny zákazníkovi</h3><span class="sent">${nabidka}</span><br><button type="button" class="ghost" data-offer="${esc(o.id)}" ${NOTIFY_URL ? "" : "disabled"} style="margin-top:6px">${o.nabidka ? "Poslat nabídku znovu" : "Poslat nabídku k odsouhlasení"}</button></div>
         <div><h3>Moje poznámka (zákazník ji nevidí)</h3><textarea data-note="${esc(o.id)}" rows="2">${esc(o.interni)}</textarea></div>
         <div class="acts">
           <a class="btn" href="${mailHref(o)}">Napsat zákazníkovi</a>
@@ -260,6 +272,33 @@ if (!firebaseConfig) {
         </div>
       </div>
     </details>`;
+  }
+
+  function syncDraft() {
+    document.querySelectorAll("[data-itf]").forEach(el => { const r = draft[+el.dataset.k]; if (r) r[el.dataset.itf] = el.value; });
+  }
+  async function saveItems(oid) {
+    syncDraft();
+    const o = orders.find(x => x.id === oid); if (!o) return;
+    const rows = draft.map(r => ({ id: r.id || ("extra-" + Math.random().toString(36).slice(2, 8)), nazev: String(r.nazev || "").trim(), cena: Number(String(r.cena).replace(",", ".").replace(/\s/g, "")), ks: parseInt(r.ks, 10) }))
+      .filter(r => r.nazev);
+    if (rows.some(r => !isFinite(r.cena) || r.cena < 0 || !(r.ks > 0))) { toast("Zkontrolujte ceny a počty kusů."); return; }
+    const celkem = rows.reduce((t, r) => t + r.cena * r.ks, 0) + (Number(o.doprava?.cena) || 0);
+    if (await upd(oid, { polozky: rows, celkem })) {
+      editItems = null; render();
+      toast(o.faktura ? "Uloženo. Faktura už byla vystavena – pro nové znění ji pošlete znovu (stav Přijato + faktura)." : "Položky uloženy, cena celkem " + kc(celkem) + ".");
+    }
+  }
+  async function sendOffer(oid) {
+    const o = orders.find(x => x.id === oid); if (!o) return;
+    const token = o.nabidka?.token && Number(o.nabidka.celkem) === Number(o.celkem) ? o.nabidka.token : Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(36).padStart(2, "0")).join("").slice(0, 20);
+    toast("Posílám nabídku zákazníkovi…");
+    if (!(await upd(oid, { nabidka: { token, celkem: o.celkem, kdy: F.serverTimestamp() } }))) return;
+    try {
+      const idToken = await auth.currentUser.getIdToken();
+      const r = await fetch(NOTIFY_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ orderId: oid, idToken, event: "nabidka" }) }).then(x => x.json());
+      toast(r.ok ? "Nabídka odeslána na " + r.to : "Nepodařilo se odeslat: " + r.error);
+    } catch (err) { toast("Nepodařilo se odeslat: " + err.message); }
   }
   function trackUrl(o) {
     const c = String(o.zasilka || "").replace(/\s/g, ""), d = o.doprava?.nazev || "";
@@ -287,6 +326,16 @@ if (!firebaseConfig) {
   const alertMsg = t => { const p = document.createElement("p"); p.className = "empty"; p.textContent = "Chyba: " + t; $("list").prepend(p); };
 
   document.addEventListener("click", e => {
+    const d0 = e.target.closest("[data-itedit],[data-itadd],[data-itdel],[data-itsave],[data-offer]");
+    if (d0) {
+      const ds = d0.dataset;
+      if (ds.itedit) { if (editItems === ds.itedit) editItems = null; else { editItems = ds.itedit; draft = (orders.find(x => x.id === ds.itedit)?.polozky || []).map(i => ({ ...i })); } render(); }
+      else if (ds.itadd) { syncDraft(); draft.push({ nazev: "", cena: "", ks: 1 }); render(); }
+      else if (ds.itdel !== undefined) { syncDraft(); draft.splice(+ds.itdel, 1); render(); }
+      else if (ds.itsave) saveItems(ds.itsave);
+      else if (ds.offer) sendOffer(ds.offer);
+      return;
+    }
     const t = e.target.closest("[data-tab]"); if (t) { filter = t.dataset.tab; render(); return; }
     const ec = e.target.closest("[data-editc]"); if (ec) { editCust = editCust === ec.dataset.editc ? null : ec.dataset.editc; render(); return; }
     const wc = e.target.closest("[data-wconfirm]"); if (wc) { confirmW(wc.dataset.wconfirm); return; }
