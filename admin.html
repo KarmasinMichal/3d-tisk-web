@@ -117,7 +117,7 @@ $("notifyOn").disabled = !NOTIFY_URL;
 $("notifyNote").textContent = NOTIFY_URL ? "" : "Zatím nezapojeno – doplňte NOTIFY_URL ve firebase-config.js.";
 $("notifyOn").onchange = e => { notifyOn = e.target.checked; try { localStorage.setItem("notify3d", notifyOn ? "1" : "0"); } catch (x) {} };
 
-const SHOP_NAME = "Vrstva";
+const SHOP_NAME = "Vrstvík";
 const ST = {
   nova:     { label: "Nová",      color: "#ff5a1f" },
   prijato:  { label: "Přijato + faktura", color: "#d4a000" },
