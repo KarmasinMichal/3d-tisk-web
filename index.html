@@ -302,15 +302,17 @@ const SHOP = {
   ico: "IČO: 02017784",
   address: "Vlkov 99, 594 53 Vlkov",
   materials: ["PLA", "PETG", "Dle doporučení"],
-  types: {                                              // druhy filamentu podle materiálu
-    "PLA": ["Klasický (basic)", "Matte", "Silk (hedvábný lesk)", "Sparkle (třpytivý)", "Marble (mramor)", "Glow (svítí ve tmě)"],
+  types: {                                              // druhy filamentu podle materiálu (sortiment Alza)
+    "PLA": ["Klasický (PLA / PLA+)", "Matte", "Silk (hedvábný lesk)", "Chameleon (mění barvu)"],
     "PETG": ["Klasický", "Průhledný"]
   },
-  typeColors: {                                         // barvy jen pro určité druhy
-    "Průhledný": ["Čirá (bezbarvá)", "Šedá (kouřová)", "Modrá", "Zelená", "Oranžová", "Růžová", "Fialová"]
+  typeColors: {                                         // barvy podle materiálu a druhu
+    "PLA|Matte": ["Černá", "Bílá", "Šedá", "Béžová", "Růžová", "Červená", "Žlutá", "Zelená", "Modrá", "Světle modrá", "Vícebarevně – až 4 barvy (napište do poznámky které)"],
+    "PLA|Silk (hedvábný lesk)": ["Zlatá", "Stříbrná", "Měděná", "Černá", "Bílá", "Červená", "Růžová", "Modrá", "Zelená", "Fialová", "Vícebarevně – až 4 barvy (napište do poznámky které)"],
+    "PLA|Chameleon (mění barvu)": ["Dle aktuální nabídky (napište přání do poznámky)"],
+    "PETG|Klasický": ["Černá", "Bílá", "Šedá", "Červená", "Oranžová", "Žlutá", "Zelená", "Modrá", "Vícebarevně – až 4 barvy (napište do poznámky které)"],
+    "PETG|Průhledný": ["Čirá (bezbarvá)", "Šedá (kouřová)", "Modrá", "Červená", "Zelená", "Oranžová"]
   },
-  colors: ["Černá", "Bílá", "Šedá", "Červená", "Oranžová", "Žlutá", "Zelená", "Modrá", "Růžová", "Fialová", "Hnědá", "Vícebarevně – až 4 barvy (napište do poznámky které)", "Jiná (do poznámky)"],
-  packetaApiKey: "07258b8732ed266d",   // API klíč Zásilkovny (veřejný, jen pro mapu poboček)
   shipping: [
     { name: "Osobní odběr", price: 0 },
     { name: "Zásilkovna", price: 109, packeta: true },   // výběr pobočky / Z-BOXu
@@ -424,7 +426,7 @@ function typeUI() {
   colorUI();
 }
 function colorUI() {
-  const t = $("typeLabel").hidden ? "" : $("f_type").value, prev = $("f_col").value;
+  const t = $("typeLabel").hidden ? "" : $("f_mat").value + "|" + $("f_type").value, prev = $("f_col").value;
   opts("f_col", SHOP.typeColors[t] || SHOP.colors);
   if ([...$("f_col").options].some(o => o.value === prev)) $("f_col").value = prev;
 }
