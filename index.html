@@ -302,16 +302,23 @@ const SHOP = {
   ico: "IČO: 02017784",
   address: "Vlkov 99, 594 53 Vlkov",
   materials: ["PLA", "PETG", "Dle doporučení"],
-  types: {                                              // druhy filamentu podle materiálu (sortiment Alza)
-    "PLA": ["Klasický (PLA / PLA+)", "Matte", "Silk (hedvábný lesk)", "Chameleon (mění barvu)"],
-    "PETG": ["Klasický", "Průhledný"]
+  types: {                                              // druhy filamentu podle kategorií na Alze
+    "PLA": ["Klasický", "PLA+", "PLA Hyper (rychlý tisk)", "Matné", "Silk (hedvábný lesk)", "Metalické", "Fluorescentní (svítí pod UV)", "rPLA (recyklovaný)"],
+    "PETG": ["Klasický", "PETG+", "Matný", "Průhledný", "rPETG (recyklovaný)"]
   },
-  typeColors: {                                         // barvy podle materiálu a druhu
-    "PLA|Matte": ["Černá", "Bílá", "Šedá", "Béžová", "Růžová", "Červená", "Žlutá", "Zelená", "Modrá", "Světle modrá", "Vícebarevně – až 4 barvy (napište do poznámky které)"],
+  typeColors: {                                         // barvy podle materiálu a druhu (Klasický PLA = SHOP.colors)
+    "PLA|PLA+": ["Černá", "Bílá", "Šedá", "Červená", "Oranžová", "Žlutá", "Zelená", "Modrá", "Růžová", "Fialová", "Vícebarevně – až 4 barvy (napište do poznámky které)"],
+    "PLA|PLA Hyper (rychlý tisk)": ["Černá", "Bílá", "Šedá", "Červená", "Oranžová", "Žlutá", "Zelená", "Modrá", "Vícebarevně – až 4 barvy (napište do poznámky které)"],
+    "PLA|Matné": ["Černá", "Bílá", "Šedá", "Béžová", "Růžová", "Červená", "Žlutá", "Zelená", "Modrá", "Světle modrá", "Vícebarevně – až 4 barvy (napište do poznámky které)"],
     "PLA|Silk (hedvábný lesk)": ["Zlatá", "Stříbrná", "Měděná", "Černá", "Bílá", "Červená", "Růžová", "Modrá", "Zelená", "Fialová", "Vícebarevně – až 4 barvy (napište do poznámky které)"],
-    "PLA|Chameleon (mění barvu)": ["Dle aktuální nabídky (napište přání do poznámky)"],
-    "PETG|Klasický": ["Černá", "Bílá", "Šedá", "Červená", "Oranžová", "Žlutá", "Zelená", "Modrá", "Vícebarevně – až 4 barvy (napište do poznámky které)"],
-    "PETG|Průhledný": ["Čirá (bezbarvá)", "Šedá (kouřová)", "Modrá", "Červená", "Zelená", "Oranžová"]
+    "PLA|Metalické": ["Stříbrná", "Zlatá", "Měděná", "Šedá (grafit)", "Modrá", "Zelená", "Červená"],
+    "PLA|Fluorescentní (svítí pod UV)": ["Zelená", "Žlutá", "Oranžová", "Růžová", "Modrá"],
+    "PLA|rPLA (recyklovaný)": ["Černá", "Bílá", "Šedá"],
+    "PETG|Klasický": ["Černá", "Bílá", "Šedá", "Červená", "Oranžová", "Žlutá", "Zelená", "Modrá", "Růžová", "Fialová", "Vícebarevně – až 4 barvy (napište do poznámky které)"],
+    "PETG|PETG+": ["Černá", "Bílá", "Šedá", "Červená", "Modrá", "Zelená", "Žlutá", "Oranžová"],
+    "PETG|Matný": ["Černá", "Bílá", "Šedá"],
+    "PETG|Průhledný": ["Čirá (bezbarvá)", "Šedá (kouřová)", "Modrá", "Červená", "Zelená", "Oranžová"],
+    "PETG|rPETG (recyklovaný)": ["Černá", "Bílá", "Šedá"]
   },
   shipping: [
     { name: "Osobní odběr", price: 0 },
