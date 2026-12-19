@@ -306,6 +306,9 @@ const SHOP = {
     "PLA": ["Klasický (basic)", "Matte", "Silk (hedvábný lesk)", "Sparkle (třpytivý)", "Marble (mramor)", "Glow (svítí ve tmě)"],
     "PETG": ["Klasický", "Průhledný"]
   },
+  typeColors: {                                         // barvy jen pro určité druhy
+    "Průhledný": ["Čirá (bezbarvá)", "Šedá (kouřová)", "Modrá", "Zelená", "Oranžová", "Růžová", "Fialová"]
+  },
   colors: ["Černá", "Bílá", "Šedá", "Červená", "Oranžová", "Žlutá", "Zelená", "Modrá", "Růžová", "Fialová", "Hnědá", "Vícebarevně – až 4 barvy (napište do poznámky které)", "Jiná (do poznámky)"],
   packetaApiKey: "07258b8732ed266d",   // API klíč Zásilkovny (veřejný, jen pro mapu poboček)
   shipping: [
@@ -418,8 +421,14 @@ opts("f_mat", SHOP.materials); opts("f_col", SHOP.colors);
 function typeUI() {
   const t = SHOP.types[$("f_mat").value] || [];
   $("typeLabel").hidden = !t.length; opts("f_type", t);
+  colorUI();
 }
-$("f_mat").addEventListener("change", typeUI); typeUI();
+function colorUI() {
+  const t = $("typeLabel").hidden ? "" : $("f_type").value, prev = $("f_col").value;
+  opts("f_col", SHOP.typeColors[t] || SHOP.colors);
+  if ([...$("f_col").options].some(o => o.value === prev)) $("f_col").value = prev;
+}
+$("f_mat").addEventListener("change", typeUI); $("f_type").addEventListener("change", colorUI); typeUI();
 opts("f_ship", SHOP.shipping.map(s => s.name + (s.price ? " (" + kc(s.price) + ")" : "")));
 let pkPoint = null;
 function shipUI() {
