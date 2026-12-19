@@ -17,7 +17,7 @@ const DODAVATEL = {
   adresa: ["Vlkov 99", "594 53 Vlkov"],
   ico: "02017784",
   rejstrik: "Fyzická osoba zapsaná v živnostenském rejstříku, MěÚ Velké Meziříčí",
-  email: "michalek.lucinka.charlie@gmail.com",
+  email: "objednavky@vrstvik.cz",
   telefon: "+420 777 022 657",
   ucet: "123-3680530227/0100",
   splatnostDni: 14
@@ -92,7 +92,7 @@ function send(o, subject, body, attachments) {
     o.email,
     `${subject} – ${SHOP_NAME}`,
     `Dobrý den${o.jmeno ? " " + o.jmeno : ""},\n\n${body}\n\nS pozdravem\n${SHOP_NAME}\n${SHOP_WEB}`,
-    { name: SHOP_NAME, attachments: attachments || [] }
+    { name: SHOP_NAME, replyTo: DODAVATEL.email, attachments: attachments || [] }
   );
 }
 

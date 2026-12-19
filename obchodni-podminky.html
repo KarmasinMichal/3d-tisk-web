@@ -49,7 +49,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   IČO: 02017784<br>  Prodávající není plátcem DPH.<br>
   Sídlo: Vlkov 99, 594 53 Vlkov<br>
   Fyzická osoba podnikající podle živnostenského zákona, zapsaná v živnostenském rejstříku vedeném Městským úřadem Velké Meziříčí.<br>
-  E-mail: <a href="mailto:michalek.lucinka.charlie@gmail.com">michalek.lucinka.charlie@gmail.com</a><br>
+  E-mail: <a href="mailto:objednavky@vrstvik.cz">objednavky@vrstvik.cz</a><br>
   Telefon: <a href="tel:+420777022657">+420 777 022 657</a>
 </div>
 <p>Tyto obchodní podmínky upravují práva a povinnosti mezi prodávajícím a kupujícím při nákupu zboží vyrobeného 3D tiskem prostřednictvím tohoto webu. Pokud je kupujícím spotřebitel, řídí se vztah také občanským zákoníkem (zákon č. 89/2012 Sb.) a zákonem o ochraně spotřebitele (zákon č. 634/1992 Sb.).</p>
@@ -121,27 +121,27 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 
 <h2 id="osobni-udaje">8. Ochrana osobních údajů</h2>
 <ol>
-  <li><b>Správce:</b> Ing. Michal Karmasín, IČO 02017784, Vlkov 99, 594 53 Vlkov, e-mail michalek.lucinka.charlie@gmail.com.</li>
+  <li><b>Správce:</b> Ing. Michal Karmasín, IČO 02017784, Vlkov 99, 594 53 Vlkov, e-mail objednavky@vrstvik.cz.</li>
   <li><b>Jaké údaje:</b> jméno a příjmení, e-mail, telefon, doručovací adresa a obsah objednávky.</li>
   <li><b>Proč:</b> abychom mohli vyřídit objednávku, doručit zboží a komunikovat s vámi (plnění smlouvy, čl. 6 odst. 1 písm. b GDPR), a abychom splnili zákonné povinnosti, například účetní (čl. 6 odst. 1 písm. c GDPR).</li>
   <li><b>Jak dlouho:</b> po dobu vyřizování objednávky a trvání práv z vadného plnění. Údaje na účetních dokladech po dobu stanovenou zákonem.</li>
-  <li><b>Komu je předáváme:</b> dopravci, kterého si zvolíte, a poskytovatelům technických služeb, kteří pro nás údaje zpracovávají (Google – databáze Firebase a e-mail Gmail; hosting webu GitHub). Údaje neprodáváme a nepoužíváme k reklamě.</li>
+  <li><b>Komu je předáváme:</b> dopravci, kterého si zvolíte, a poskytovatelům technických služeb, kteří pro nás údaje zpracovávají (Google – databáze Firebase a e-mail Gmail; hosting webu GitHub; přeposílání e-mailů z domény vrstvik.cz služba Forward Email). Údaje neprodáváme a nepoužíváme k reklamě.</li>
   <li><b>Vaše práva:</b> přístup k údajům, oprava, výmaz, omezení zpracování, přenositelnost a vznesení námitky. Stačí napsat na e-mail správce. Můžete také podat stížnost u Úřadu pro ochranu osobních údajů (<a href="https://uoou.gov.cz" rel="noopener">uoou.gov.cz</a>).</li>
   <li><b>Cookies:</b> web nepoužívá sledovací ani reklamní cookies. V prohlížeči si ukládá jen obsah košíku.</li>
 </ol>
 
 <h2>9. Závěrečná ustanovení</h2>
 <p>Tyto obchodní podmínky jsou platné a účinné od 19. 12. 2026. Prodávající je může změnit. Na již uzavřené smlouvy se použije znění platné v době odeslání objednávky.</p>
-<p class="muted">Kontakt pro jakékoli dotazy: michalek.lucinka.charlie@gmail.com</p>
+<p class="muted">Kontakt pro jakékoli dotazy: objednavky@vrstvik.cz</p>
 </main>
 
 <script type="module">
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 const $ = id => document.getElementById(id);
-const SHOP_EMAIL = "michalek.lucinka.charlie@gmail.com";
+const SHOP_EMAIL = "objednavky@vrstvik.cz";
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
 async function save(data) {
-  const cfg = await import("./firebase-config.js?v=7");
+  const cfg = await import("./firebase-config.js?v=8");
   const { initializeApp, getApps } = await import(FB + "firebase-app.js");
   const { getFirestore, collection, addDoc, serverTimestamp } = await import(FB + "firebase-firestore.js");
   const app = getApps()[0] || initializeApp(cfg.firebaseConfig);

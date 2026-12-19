@@ -24,7 +24,7 @@ export const INVOICE = {
   adresa: ["Vlkov 99", "594 53 Vlkov"],
   ico: "02017784",
   rejstrik: "Fyzická osoba zapsaná v živnostenském rejstříku, MěÚ Velké Meziříčí",
-  email: "michalek.lucinka.charlie@gmail.com",
+  email: "objednavky@vrstvik.cz",
   telefon: "+420 777 022 657",
   ucet: "123-3680530227/0100",
   splatnostDni: 14

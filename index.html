@@ -281,7 +281,8 @@ footer h3{font-size:24px;margin-bottom:8px}
    ====================================================== */
 const SHOP = {
   name: "Vrstvík",
-  email: "michalek.lucinka.charlie@gmail.com",
+  email: "objednavky@vrstvik.cz",                       // veřejný kontakt
+  notifyEmail: "michalek.lucinka.charlie@gmail.com",    // kam chodí upozornění FormSubmit
   phone: "+420 777 022 657",
   seller: "Ing. Michal Karmasín",          // prodávající (podnikatel)
   ico: "IČO: 02017784",
@@ -405,7 +406,7 @@ $("fSeller").textContent = SHOP.seller; $("fAddr").textContent = SHOP.address;
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
 async function saveToFirebase(order) {
-  const cfg = await import("./firebase-config.js?v=7");
+  const cfg = await import("./firebase-config.js?v=8");
   if (!cfg.firebaseConfig) throw new Error("Firebase není nastavený");
   const { initializeApp, getApps } = await import(FB + "firebase-app.js");
   const { getFirestore, collection, addDoc, serverTimestamp } = await import(FB + "firebase-firestore.js");
@@ -414,7 +415,7 @@ async function saveToFirebase(order) {
   return true;
 }
 function sendEmail(subj, replyTo, data) {
-  return fetch("https://formsubmit.co/ajax/" + SHOP.email, {
+  return fetch("https://formsubmit.co/ajax/" + SHOP.notifyEmail, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Accept": "application/json" },
     body: JSON.stringify({ _subject: subj, _replyto: replyTo, _template: "box", _captcha: "false", ...data })
