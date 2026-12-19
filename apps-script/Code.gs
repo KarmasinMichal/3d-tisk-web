@@ -36,7 +36,9 @@ const TEXTS = {
     `Vaše objednávka č. ${o.cislo} se právě tiskne. Jakmile bude hotová, dáme Vám vědět.`,
   hotovo: o =>
     `Vaše objednávka č. ${o.cislo} je hotová. ` +
-    (o.doprava === "Osobní odběr" ? "Můžete si ji vyzvednout, domluvíme se na čase." : "Brzy ji odešleme."),
+    (o.doprava === "Osobní odběr"
+      ? "Je připravena k vyzvednutí, můžete si pro ni přijet.\n\nMísto vyzvednutí: " + DODAVATEL.adresa + "\nAž budete na místě, zavolejte prosím na " + DODAVATEL.telefon + "."
+      : "Brzy ji odešleme."),
   odeslano: o =>
     `Vaše objednávka č. ${o.cislo} byla odeslána (${o.doprava}).` +
     (o.misto ? `\nVýdejní místo: ${o.misto}` : "") +

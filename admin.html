@@ -145,7 +145,7 @@ const MAIL = {
   prijato: o => `Vaši objednávku č. ${o.cislo} jsme přijali. Fakturu s platebními údaji posíláme v příloze.`,
   nova: o => `potvrzujeme přijetí Vaší objednávky č. ${o.cislo}.\n\nCelková cena: ${kc(o.celkem)}\nPředpokládaný termín výroby: \n\nPlatební údaje: \n`,
   tiskne: o => `Vaše objednávka č. ${o.cislo} se právě tiskne. Jakmile bude hotová, dáme Vám vědět.`,
-  hotovo: o => `Vaše objednávka č. ${o.cislo} je hotová. ${o.doprava?.nazev === "Osobní odběr" ? "Můžete si ji vyzvednout." : "Brzy ji odešleme."}`,
+  hotovo: o => `Vaše objednávka č. ${o.cislo} je hotová. ${o.doprava?.nazev === "Osobní odběr" ? "Je připravena k vyzvednutí, můžete si pro ni přijet. Až budete na místě, zavolejte prosím na +420 777 022 657." : "Brzy ji odešleme."}`,
   odeslano: o => `Vaše objednávka č. ${o.cislo} byla odeslána (${o.doprava?.nazev || ""}).\nČíslo zásilky: `,
   zruseno: o => `Vaše objednávka č. ${o.cislo} byla zrušena.`
 };
