@@ -230,6 +230,7 @@ legend{font-weight:700;padding:0 6px}
       <form id="form" novalidate>
         <label>Jméno a příjmení *<input id="f_name" name="name" autocomplete="name" required></label>
         <label>E-mail *<input id="f_email" name="email" type="email" autocomplete="email" required></label>
+        <div id="emailHint" style="font-size:.85rem;margin:-6px 0 8px;display:none"></div>
         <label>Telefon<input id="f_phone" name="phone" type="tel" autocomplete="tel"></label>
         <label>Doprava
           <select id="f_ship" name="ship"></select>
@@ -461,6 +462,47 @@ function sendEmail(subj, replyTo, data) {
   }).then(r => r.json()).then(d => d.success === true || d.success === "true");
 }
 
+
+// ---- kontrola e-mailu: překlepy v doméně + ověření, že doména přijímá poštu (DNS MX) ----
+const MAIL_TYPOS = { "gmail.con":"gmail.com","gmail.cz":"gmail.com","gmial.com":"gmail.com","gmai.com":"gmail.com","gmaill.com":"gmail.com","gmail.co":"gmail.com","gmail.cm":"gmail.com","gamil.com":"gmail.com","gnail.com":"gmail.com",
+  "seznam.com":"seznam.cz","seznam.cx":"seznam.cz","seznan.cz":"seznam.cz","seznma.cz":"seznam.cz","sezna.cz":"seznam.cz","seznam.c":"seznam.cz","seznam.sz":"seznam.cz",
+  "email.com":"email.cz","emial.cz":"email.cz","centrum.com":"centrum.cz","centrun.cz":"centrum.cz","atlas.com":"atlas.cz","post.com":"post.cz","volny.com":"volny.cz",
+  "outlok.com":"outlook.com","outlook.cz":"outlook.com","hotmial.com":"hotmail.com","hotmal.com":"hotmail.com","yaho.com":"yahoo.com","yahho.com":"yahoo.com","icloud.co":"icloud.com" };
+const mailCache = {};
+async function checkEmail(addr) {
+  addr = (addr || "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(addr)) return { ok: false, msg: "Zadejte platný e-mail (např. jmeno@seznam.cz)." };
+  const dom = addr.split("@")[1];
+  if (MAIL_TYPOS[dom]) return { ok: false, fix: addr.split("@")[0] + "@" + MAIL_TYPOS[dom], msg: "Zkontrolujte e-mail – doména „" + dom + "“ vypadá jako překlep." };
+  if (mailCache[dom] !== undefined) return mailCache[dom];
+  let res = { ok: true };
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch("https://dns.google/resolve?name=" + encodeURIComponent(dom) + "&type=MX", { signal: ctl.signal });
+    clearTimeout(t);
+    const j = await r.json();
+    if (j.Status === 3) res = { ok: false, msg: "Tento e-mail pravděpodobně neexistuje (doména „" + dom + "“ neexistuje). Zkontrolujte ho prosím." };
+    else if (j.Status === 0 && !(j.Answer || []).some(a => a.type === 15)) {
+      // bez MX může pošta jít na A záznam – ověříme
+      const r2 = await fetch("https://dns.google/resolve?name=" + encodeURIComponent(dom) + "&type=A");
+      const j2 = await r2.json();
+      if (!(j2.Answer || []).length) res = { ok: false, msg: "Tato doména „" + dom + "“ nepřijímá poštu. Zkontrolujte e-mail prosím." };
+    }
+  } catch (e) { res = { ok: true }; }   // při výpadku kontroly zákazníka neblokujeme
+  mailCache[dom] = res;
+  return res;
+}
+function showMailHint(r) {
+  const h = $("emailHint");
+  if (r.ok) { h.style.display = "none"; h.innerHTML = ""; return; }
+  h.style.display = "block"; h.style.color = "#b42318";
+  h.innerHTML = esc(r.msg) + (r.fix ? ` Mysleli jste <a href="#" id="mailFix">${esc(r.fix)}</a>?` : "");
+  const a = $("mailFix");
+  if (a) a.onclick = ev => { ev.preventDefault(); $("f_email").value = r.fix; showMailHint({ ok: true }); };
+}
+$("f_email").addEventListener("blur", async () => { if ($("f_email").value.trim()) showMailHint(await checkEmail($("f_email").value)); });
+$("f_email").addEventListener("input", () => showMailHint({ ok: true }));
+
 $("form").addEventListener("submit", async e => {
   e.preventDefault();
   const v = id => $(id).value.trim();
@@ -471,6 +513,10 @@ $("form").addEventListener("submit", async e => {
   else if (!ids.length && !$("f_custom").checked && !v("f_note")) err = "Přidejte produkt do košíku nebo popište vlastní model.";
   else if (ship().packeta && SHOP.packetaApiKey && !pkPoint) err = "Vyberte výdejní místo Zásilkovny.";
   else if (!$("f_gdpr").checked) err = "Potvrďte souhlas s obchodními podmínkami.";
+  if (!err) {
+    const mr = await checkEmail(v("f_email"));
+    if (!mr.ok) { showMailHint(mr); err = mr.msg; $("f_email").focus(); }
+  }
   $("err").textContent = err;
   if (err) return;
 
