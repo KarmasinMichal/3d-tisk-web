@@ -144,7 +144,7 @@ if (!firebaseConfig) {
   const F = await import(FB + "firebase-firestore.js");
   const app = initializeApp(firebaseConfig);
   const auth = A.getAuth(app), db = F.getFirestore(app);
-  let withdrawals = [], unsubW = null;
+  let withdrawals = [], unsubW = null, editCust = null;
   let orders = [], filter = "aktivni", q = "", unsub = null, confirmDel = null;
 
   $("loginBtn").onclick = async () => {
@@ -238,7 +238,13 @@ if (!firebaseConfig) {
         </div>
         <div class="items"><h3>Položky</h3>${items}<div><span>Doprava: ${esc(o.doprava?.nazev)}${o.doprava?.misto ? `<br><small>Výdejní místo: ${esc(o.doprava.misto.nazev)}, ${esc(o.doprava.misto.adresa)} (ID ${esc(o.doprava.misto.id)})</small>` : ""}</span><b>${kc(o.doprava?.cena)}</b></div><div><span>Celkem</span><b>${kc(o.celkem)}</b></div></div>
         <div class="two">
-          <div><h3>Zákazník</h3>${esc(z.jmeno)}<br><a href="mailto:${esc(z.email)}">${esc(z.email)}</a><br>${z.telefon ? `<a href="tel:${esc(z.telefon)}">${esc(z.telefon)}</a><br>` : ""}${esc(z.adresa)}</div>
+          <div><h3>Zákazník <button type="button" class="ghost" data-editc="${esc(o.id)}" style="min-height:30px;padding:0 10px;font-size:13px;margin-left:6px">${editCust === o.id ? "Hotovo" : "Upravit"}</button></h3>${editCust === o.id ? `
+            <div style="display:grid;gap:6px">
+              <input data-cust="jmeno" data-oid="${esc(o.id)}" value="${esc(z.jmeno)}" aria-label="Jméno" placeholder="Jméno">
+              <input data-cust="email" data-oid="${esc(o.id)}" value="${esc(z.email)}" type="email" aria-label="E-mail" placeholder="E-mail">
+              <input data-cust="telefon" data-oid="${esc(o.id)}" value="${esc(z.telefon)}" type="tel" aria-label="Telefon" placeholder="Telefon">
+              <input data-cust="adresa" data-oid="${esc(o.id)}" value="${esc(z.adresa)}" aria-label="Adresa" placeholder="Adresa">
+            </div>` : `${esc(z.jmeno)}<br><a href="mailto:${esc(z.email)}">${esc(z.email)}</a><br>${z.telefon ? `<a href="tel:${esc(z.telefon)}">${esc(z.telefon)}</a><br>` : ""}${esc(z.adresa)}`}</div>
           <div><h3>Tisk</h3>Materiál: ${esc(o.material)}<br>Barva: ${esc(o.barva)}${o.odkaz ? `<br>Model: <a href="${esc(o.odkaz)}" target="_blank" rel="noopener">odkaz</a>` : ""}${o.poznamka ? `<br>Poznámka: ${esc(o.poznamka)}` : ""}</div>
         </div>
         <div class="two">
@@ -282,6 +288,7 @@ if (!firebaseConfig) {
 
   document.addEventListener("click", e => {
     const t = e.target.closest("[data-tab]"); if (t) { filter = t.dataset.tab; render(); return; }
+    const ec = e.target.closest("[data-editc]"); if (ec) { editCust = editCust === ec.dataset.editc ? null : ec.dataset.editc; render(); return; }
     const wc = e.target.closest("[data-wconfirm]"); if (wc) { confirmW(wc.dataset.wconfirm); return; }
     if (e.target.id === "wdMore" || e.target.id === "wdLink") { showDoneW = !showDoneW; renderW(); return; }
     const d = e.target.closest("[data-del]");
@@ -291,6 +298,12 @@ if (!firebaseConfig) {
     }
   });
   document.addEventListener("change", e => {
+    if (e.target.dataset.cust) {
+      const f = e.target.dataset.cust, val = e.target.value.trim();
+      if (f === "email" && !/^\S+@\S+\.\S+$/.test(val)) { toast("Neplatný e-mail, neuloženo."); return; }
+      upd(e.target.dataset.oid, { ["zakaznik." + f]: val }).then(ok => ok && toast("Uloženo."));
+      return;
+    }
     if (e.target.dataset.wst) F.updateDoc(F.doc(db, "odstoupeni", e.target.dataset.wst), { status: e.target.value }).catch(x => alertMsg(x.message));
     const s = e.target.dataset.status, p = e.target.dataset.paid, n = e.target.dataset.note;
     if (s) upd(s, { status: e.target.value }).then(ok => ok && notify(s, e.target.value));
