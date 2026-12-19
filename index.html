@@ -52,6 +52,7 @@ document.getElementById("gateForm").addEventListener("submit", async e => {
   if (hex === "92f1709fe28d8183ba449ff6e7397ea7e2ced6619c23d25506e18486d86e414e") {
     try { sessionStorage.setItem("ok3d", "1"); } catch (x) {}
     document.documentElement.classList.remove("locked");
+    window.goRoute && window.goRoute();
   } else {
     document.getElementById("gateErr").textContent = "Špatné heslo.";
   }
@@ -68,10 +69,10 @@ nav a.l{color:var(--ink);text-decoration:none;font-weight:600}
 @media(max-width:640px){nav a.l{display:none}}
 </style>
 <nav><div class="w">
-  <a class="logo" href="#top"><i></i><span id="shopName">Vrstva</span></a>
-  <a class="l" href="#produkty">Produkty</a>
-  <a class="l" href="#jak">Jak to funguje</a>
-  <a class="l" href="#objednavka">Objednávka</a>
+  <a class="logo" href="./" data-route=""><i></i><span id="shopName">Vrstva</span></a>
+  <a class="l" href="produkty" data-route="produkty">Produkty</a>
+  <a class="l" href="jak-to-funguje" data-route="jak-to-funguje">Jak to funguje</a>
+  <a class="l" href="objednavka" data-route="objednavka">Objednávka</a>
   <button id="cartBtn" type="button">Košík <b id="cartCount">0</b></button>
 </div></nav>
 
@@ -93,8 +94,8 @@ nav a.l{color:var(--ink);text-decoration:none;font-weight:600}
   <div>
     <h1>Vytiskneme vám to vrstvu po vrstvě</h1>
     <p>Hotové výrobky z naší dílny i tisk podle vašeho vlastního modelu. Vyberte, objednejte a my se ozveme s potvrzením.</p>
-    <a class="btn" href="#produkty">Prohlédnout produkty</a>
-    <a class="btn o" href="#objednavka">Vlastní model</a>
+    <a class="btn" href="produkty" data-route="produkty">Prohlédnout produkty</a>
+    <a class="btn o" href="objednavka" data-route="objednavka">Vlastní model</a>
     <div class="facts">
       <div><b>PLA · PETG · TPU</b>materiály</div>
       <div><b>3–5 dní</b>běžná výroba</div>
@@ -345,7 +346,28 @@ document.addEventListener("click", e => {
   if (m) { cart[m.dataset.m]--; renderCart(); }
   if (c) { filter = c.dataset.c; renderChips(); renderGrid(); }
 });
-$("cartBtn").onclick = () => $("kosik").scrollIntoView();
+$("cartBtn").onclick = () => go("objednavka", true);
+
+/* Čisté adresy: /produkty, /jak-to-funguje, /objednavka (bez #) */
+const ROUTES = { "": "top", "produkty": "produkty", "jak-to-funguje": "jak", "objednavka": "objednavka" };
+const BASE = location.pathname.replace(/(produkty|jak-to-funguje|objednavka)\/?$/, "");
+function go(route, push) {
+  const el = $(ROUTES[route] || "top");
+  if (el) el.scrollIntoView({ behavior: push ? "smooth" : "auto" });
+  if (push) history.pushState({ route }, "", BASE + route);
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[data-route]");
+  if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault(); go(a.dataset.route, true);
+});
+addEventListener("popstate", () => go(location.pathname.slice(BASE.length).replace(/\/$/, ""), false));
+let startRoute = location.pathname.slice(BASE.length).replace(/\/$/, "");
+try { const s = sessionStorage.getItem("route3d"); if (s) { startRoute = s; sessionStorage.removeItem("route3d"); } } catch (x) {}
+if (!(startRoute in ROUTES)) startRoute = "";
+if (startRoute) history.replaceState({ route: startRoute }, "", BASE + startRoute);
+window.goRoute = () => startRoute && setTimeout(() => go(startRoute, false), 50);
+if (!document.documentElement.classList.contains("locked")) window.goRoute();
 
 const opts = (id, arr) => $(id).innerHTML = arr.map(x => `<option>${esc(x)}</option>`).join("");
 opts("f_mat", SHOP.materials); opts("f_col", SHOP.colors);
